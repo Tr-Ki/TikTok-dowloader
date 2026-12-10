@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FTr-Ki%2FTikTok-dowloader" target="_blank">
-    <img src="https://img.shields.io/badge/🚀_Triển_khai_ứng_dụng-Deploy_to_Vercel-rose?style=for-the-badge" alt="Triển khai ứng dụng trên Vercel">
+  <a href="https://tik-tok-dowloader.vercel.app/" target="_blank">
+    <img src="https://img.shields.io/badge/🚀_Trải_nghiệm_ngay-Live_App-rose?style=for-the-badge" alt="Trải nghiệm ứng dụng">
   </a>
 </p>
 
@@ -21,10 +21,9 @@
 
 ---
 
-## 🔗 Triển Khai Ứng Dụng Công Khai
+## 🔗 Trải Nghiệm Trực Tuyến
 
-- 🚀 **[Triển khai TikClean trên Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FTr-Ki%2FTikTok-dowloader)** — sau khi triển khai, dùng URL `.vercel.app` được cấp để truy cập và chia sẻ ứng dụng.
-- **Lưu ý:** Bản Live Demo cũ đã ngừng hoạt động. Kho mã hiện chưa có deployment công khai đang chạy; nút trên tạo deployment riêng trong tài khoản Vercel của bạn.
+- 🌐 **[Truy cập ứng dụng TikClean (Live Demo)](https://tik-tok-dowloader.vercel.app/)**
 
 ---
 
