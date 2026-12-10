@@ -5,6 +5,12 @@
 </p>
 
 <p align="center">
+  <a href="https://ais-pre-e7rbctvketxulzsurx3uj3-606608609973.asia-northeast1.run.app/ui" target="_blank">
+    <img src="https://img.shields.io/badge/🚀_Trải_nghiệm_ngay-Test_Live_App-rose?style=for-the-badge" alt="Trải nghiệm ngay">
+  </a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/React-19-blue" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-Strict-blue" alt="TypeScript">
   <img src="https://img.shields.io/badge/Tailwind_CSS-v4-cyan" alt="Tailwind CSS v4">
@@ -12,6 +18,12 @@
   <img src="https://img.shields.io/badge/VietOps-SuperTools_Compliant-purple" alt="VietOps SuperTools">
   <img src="https://img.shields.io/badge/License-MIT-orange" alt="License">
 </p>
+
+---
+
+## 🔗 Trải Nghiệm & Kiểm Thử Trực Tuyến
+
+- 🌐 **[Truy cập ứng dụng TikClean (Live Demo)](https://ais-pre-e7rbctvketxulzsurx3uj3-606608609973.asia-northeast1.run.app/ui)**
 
 ---
 
