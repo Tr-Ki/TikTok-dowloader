@@ -54,6 +54,8 @@ export default function App() {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const activeBlobUrlRef = useRef<string | null>(null);
+  const resolveApiUrl = (rawUrl: string) =>
+    resolveClientApiPath(rawUrl, window.location.pathname, import.meta.env.VITE_API_BASE_URL);
 
   useEffect(() => {
     return () => {
@@ -107,7 +109,7 @@ export default function App() {
   };
 
   const resolveSingleLink = async (rawInput: string): Promise<ResolvedVideo> => {
-    const response = await fetch(resolveClientApiPath('./api/resolve'), {
+    const response = await fetch(resolveApiUrl('./api/resolve'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: rawInput, preferHd }),
@@ -255,7 +257,7 @@ export default function App() {
     label: string,
     options?: { isTranscode?: boolean; filename?: string }
   ) => {
-    const resolvedUrl = resolveClientApiPath(rawUrl);
+    const resolvedUrl = resolveApiUrl(rawUrl);
     const desiredFilename =
       options?.filename || extractFilenameFromDownloadUrl(resolvedUrl) || 'tikclean_media.mp4';
 
@@ -284,7 +286,7 @@ export default function App() {
         const fileParam = params.get('f') || desiredFilename;
 
         if (u && targetRes) {
-          const startRes = await fetch(resolveClientApiPath('./api/transcode/start'), {
+          const startRes = await fetch(resolveApiUrl('./api/transcode/start'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ u, res: targetRes, f: fileParam }),
@@ -306,7 +308,7 @@ export default function App() {
             };
 
             if (startData.jobId) {
-              const statusEndpoint = resolveClientApiPath(
+              const statusEndpoint = resolveApiUrl(
                 startData.statusUrl || `./api/transcode/status/${startData.jobId}`
               );
               let finalFileUrl = startData.fileUrl || `./api/transcode/file/${startData.jobId}`;
@@ -360,7 +362,7 @@ export default function App() {
               }
 
               if (jobStatus === 'ready') {
-                const resolvedFileUrl = resolveClientApiPath(finalFileUrl);
+                const resolvedFileUrl = resolveApiUrl(finalFileUrl);
                 directDownloadUrl = resolvedFileUrl;
                 const CHUNK_SIZE = 8 * 1024 * 1024;
                 if (finalSizeBytes && finalSizeBytes > CHUNK_SIZE) {

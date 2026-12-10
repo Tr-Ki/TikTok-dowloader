@@ -134,6 +134,18 @@ test('resolveClientApiPath and extractFilenameFromDownloadUrl handle proxy paths
     './api/download?u=abc'
   );
   assert.equal(
+    resolveClientApiPath('./api/resolve', '/', 'https://api.example.com/'),
+    'https://api.example.com/api/resolve'
+  );
+  assert.equal(
+    resolveClientApiPath(
+      './api/resolve',
+      '/proxy/tiktok-downloader',
+      'https://api.example.com'
+    ),
+    '/proxy/tiktok-downloader/api/resolve'
+  );
+  assert.equal(
     extractFilenameFromDownloadUrl('./api/download?u=abc&f=tikclean_tiktok_1_audio.mp3'),
     'tikclean_tiktok_1_audio.mp3'
   );

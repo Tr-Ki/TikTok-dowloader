@@ -144,8 +144,10 @@ test('buildVietOpsEnvelope formats ping, requestId, and timestamp', () => {
 test('Express app enforces VietOps headers, signed /health, signed /v1/execute, and EMBED_PROXY session', async () => {
   const prevSecret = process.env.VIETOPS_SHARED_SECRET;
   const prevSlug = process.env.VIETOPS_TOOL_SLUG;
+  const prevCorsOrigins = process.env.CORS_ORIGINS;
   process.env.VIETOPS_SHARED_SECRET = TEST_SECRET;
   process.env.VIETOPS_TOOL_SLUG = 'tiktok-downloader';
+  process.env.CORS_ORIGINS = 'https://tik-tok-dowloader.vercel.app';
 
   const { createApiApp } = await import('./app.ts');
   const app = createApiApp();
@@ -157,6 +159,20 @@ test('Express app enforces VietOps headers, signed /health, signed /v1/execute, 
     const addr = server.address();
     assert.ok(addr && typeof addr === 'object');
     const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    const corsRes = await fetch(`${baseUrl}/api/resolve`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://tik-tok-dowloader.vercel.app',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type',
+      },
+    });
+    assert.equal(corsRes.status, 204);
+    assert.equal(
+      corsRes.headers.get('access-control-allow-origin'),
+      'https://tik-tok-dowloader.vercel.app'
+    );
 
     // 1. Signed GET /health with X-Lang: en
     const ts = Math.floor(Date.now() / 1000);
@@ -251,6 +267,8 @@ test('Express app enforces VietOps headers, signed /health, signed /v1/execute, 
     else process.env.VIETOPS_SHARED_SECRET = prevSecret;
     if (prevSlug === undefined) delete process.env.VIETOPS_TOOL_SLUG;
     else process.env.VIETOPS_TOOL_SLUG = prevSlug;
+    if (prevCorsOrigins === undefined) delete process.env.CORS_ORIGINS;
+    else process.env.CORS_ORIGINS = prevCorsOrigins;
   }
 });
 

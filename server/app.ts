@@ -110,8 +110,34 @@ function sendApiError(
 
 export function createApiApp(): express.Express {
   const app = express();
+  const corsOrigins = new Set(
+    (process.env.CORS_ORIGINS || 'https://tik-tok-dowloader.vercel.app')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  );
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+
+  app.use((req, res, next) => {
+    const origin = req.get('origin');
+    const allowAnyOrigin = corsOrigins.has('*');
+    if (origin && (allowAnyOrigin || corsOrigins.has(origin))) {
+      res.setHeader('Access-Control-Allow-Origin', allowAnyOrigin ? '*' : origin);
+      if (!allowAnyOrigin) res.vary('Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range');
+    res.setHeader(
+      'Access-Control-Expose-Headers',
+      'Accept-Ranges, Content-Disposition, Content-Length, Content-Range'
+    );
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
 
   app.use(
     express.json({

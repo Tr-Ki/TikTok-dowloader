@@ -211,7 +211,8 @@ export function buildDownloadFilename(
 
 export function resolveClientApiPath(
   rawUrl: string,
-  currentPathname?: string
+  currentPathname?: string,
+  apiBaseUrl?: string
 ): string {
   if (!rawUrl || /^https?:\/\//i.test(rawUrl) || rawUrl.startsWith('/')) {
     return rawUrl;
@@ -221,6 +222,10 @@ export function resolveClientApiPath(
     (typeof window !== 'undefined' ? window.location.pathname : '/');
   if (rawUrl.startsWith('./') && /^\/proxy\/[^/]+$/i.test(pathname)) {
     return `${pathname}/${rawUrl.slice(2)}`;
+  }
+  const baseUrl = apiBaseUrl?.trim().replace(/\/+$/, '');
+  if (baseUrl && (rawUrl.startsWith('./api/') || rawUrl.startsWith('api/'))) {
+    return new URL(rawUrl.replace(/^\.\//, ''), `${baseUrl}/`).toString();
   }
   return rawUrl;
 }

@@ -93,6 +93,17 @@ npm run build
 npm run start
 ```
 
+### Chạy ứng dụng công khai với xử lý 2K/4K
+
+Vercel không cung cấp FFmpeg trong Node.js serverless function. Để bật chuyển mã 2K/4K:
+
+1. Deploy [Dockerfile](./Dockerfile) lên một dịch vụ Docker/Node luôn hoạt động có cài FFmpeg.
+2. Cấu hình `CORS_ORIGINS` ở backend thành `https://tik-tok-dowloader.vercel.app`.
+3. Trong **Vercel → Settings → Environment Variables**, đặt `VITE_API_BASE_URL` thành URL backend (không có dấu `/` cuối), rồi redeploy frontend.
+4. Chạy backend trên một instance duy nhất, không scale về 0. Hàng đợi chuyển mã và tệp tạm hiện được lưu trong bộ nhớ/đĩa của instance đó.
+
+Sau khi cấu hình, giao diện Vercel sẽ gọi API backend riêng; các tùy chọn 2K/4K chỉ hiện khi backend xác nhận FFmpeg sẵn sàng.
+
 ---
 
 ## 📦 Cấu Trúc Thư Mục
@@ -113,6 +124,7 @@ npm run start
 │   ├── main.tsx               # Điểm neo React DOM
 │   └── index.css              # Cấu hình Tailwind CSS v4 (@import "tailwindcss";)
 ├── package.json
+├── Dockerfile                 # Backend container with system FFmpeg
 ├── vercel.json                # Cấu hình deploy Vercel & rewrites
 └── server.ts                  # Điểm khởi chạy Express + Vite middleware dev server
 ```
