@@ -1,0 +1,6 @@
+{
+  "name": "TikClean — Tải Video TikTok Không Logo",
+  "description": "Công cụ tải video và slideshow TikTok không dính watermark chất lượng HD, trích xuất âm thanh MP3 và hỗ trợ tải hàng loạt.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

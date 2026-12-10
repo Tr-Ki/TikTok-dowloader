@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  extractUrlFromText,
+  validateTikTokUrl,
+  parseBatchInput,
+  formatFileSize,
+  formatDuration,
+  formatCompactNumber,
+  buildDownloadFilename,
+  upsertHistoryEntry,
+  filterHistoryEntries,
+} from './tiktokUrl';
+import type { HistoryEntry } from '../types/tiktok';
+
+test('extractUrlFromText pulls URL out of TikTok share copy', () => {
+  const raw = 'Xem clip này hay lắm! https://vt.tiktok.com/ZS2AbCdEf/ #xuhuong';
+  assert.equal(extractUrlFromText(raw), 'https://vt.tiktok.com/ZS2AbCdEf/');
+});
+
+test('extractUrlFromText adds https when scheme is omitted for tiktok.com', () => {
+  assert.equal(
+    extractUrlFromText('www.tiktok.com/@tiktok/video/7106594312292453675'),
+    'https://www.tiktok.com/@tiktok/video/7106594312292453675'
+  );
+});
+
+test('validateTikTokUrl accepts valid TikTok video and short links and strips tracking params', () => {
+  const full = validateTikTokUrl(
+    'https://www.tiktok.com/@tiktok/video/7106594312292453675?is_from_webapp=1&sender_device=pc'
+  );
+  assert.equal(full.valid, true);
+  assert.equal(
+    full.normalizedUrl,
+    'https://www.tiktok.com/@tiktok/video/7106594312292453675'
+  );
+
+  const short = validateTikTokUrl('https://vt.tiktok.com/ZS2AbCdEf/');
+  assert.equal(short.valid, true);
+  assert.equal(short.normalizedUrl, 'https://vt.tiktok.com/ZS2AbCdEf/');
+});
+
+test('validateTikTokUrl rejects non-TikTok domains, root URLs, and unsafe schemes', () => {
+  assert.equal(validateTikTokUrl('').valid, false);
+  assert.equal(validateTikTokUrl('https://example.com/@user/video/123').valid, false);
+  assert.equal(validateTikTokUrl('https://127.0.0.1/video/123').valid, false);
+  assert.equal(validateTikTokUrl('https://evil-tiktok.com/video/123').valid, false);
+  assert.equal(validateTikTokUrl('https://www.tiktok.com/').valid, false);
+  assert.equal(validateTikTokUrl('javascript:alert(1)').valid, false);
+});
+
+test('parseBatchInput deduplicates valid links, tracks invalid lines, and enforces cap', () => {
+  const input = [
+    'https://www.tiktok.com/@a/video/1',
+    'https://www.tiktok.com/@a/video/1?foo=bar',
+    'https://badsite.com/video/2',
+    'https://vt.tiktok.com/abc1',
+    'https://vm.tiktok.com/abc2',
+    'https://www.tiktok.com/@b/video/3',
+    'https://www.tiktok.com/@c/video/4',
+    'https://www.tiktok.com/@d/video/5',
+  ].join('\n');
+
+  const parsed = parseBatchInput(input, 5);
+  assert.equal(parsed.urls.length, 5);
+  assert.deepEqual(parsed.invalidLines, ['https://badsite.com/video/2']);
+  assert.equal(parsed.truncatedCount, 1);
+});
+
+test('formatters produce predictable tabular values', () => {
+  assert.equal(formatFileSize(3360445), '3.20 MB');
+  assert.equal(formatFileSize(null), 'Không rõ');
+  assert.equal(formatDuration(24), '00:24');
+  assert.equal(formatDuration(125), '02:05');
+  assert.equal(formatCompactNumber(15400), '15.4K');
+  assert.equal(formatCompactNumber(2000000), '2M');
+});
+
+test('buildDownloadFilename sanitizes handle and video ID', () => {
+  assert.equal(
+    buildDownloadFilename('@User Name!', '7106594312292453675', 'hd-nowm', 'mp4'),
+    'tikclean_user_name_7106594312292453675_hd-nowm.mp4'
+  );
+});
+
+test('history helpers deduplicate by videoId and filter by query', () => {
+  const base: HistoryEntry[] = [
+    {
+      id: '1',
+      videoId: 'v1',
+      sourceUrl: 'https://www.tiktok.com/@a/video/v1',
+      title: 'Mẹo quay video đẹp',
+      authorHandle: 'creator_a',
+      authorNickname: 'Creator A',
+      duration: 18,
+      isSlideshow: false,
+      savedAt: 100,
+      hdSize: 1200000,
+      sdSize: 900000,
+    },
+    {
+      id: '2',
+      videoId: 'v2',
+      sourceUrl: 'https://www.tiktok.com/@b/video/v2',
+      title: 'Công thức nấu phở',
+      authorHandle: 'chef_b',
+      authorNickname: 'Chef B',
+      duration: 42,
+      isSlideshow: false,
+      savedAt: 200,
+      hdSize: 2200000,
+      sdSize: 1500000,
+    },
+  ];
+
+  const updated = upsertHistoryEntry(base, { ...base[0], id: '3', savedAt: 300 });
+  assert.equal(updated.length, 2);
+  assert.equal(updated[0].videoId, 'v1');
+  assert.equal(updated[0].savedAt, 300);
+
+  assert.equal(filterHistoryEntries(updated, 'phở').length, 1);
+  assert.equal(filterHistoryEntries(updated, 'creator_a').length, 1);
+});
