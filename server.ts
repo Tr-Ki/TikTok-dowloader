@@ -34,15 +34,32 @@ async function startLocalServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    if (fs.existsSync(distDir)) {
+    const indexHtmlPath = path.join(distDir, 'index.html');
+    if (fs.existsSync(indexHtmlPath)) {
       app.use('/ui/assets', express.static(path.join(distDir, 'assets')));
       app.use('/ui', express.static(distDir));
       app.use(express.static(distDir));
-    }
 
-    app.get(['/ui', '/ui/*', '*'], (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
+      app.get(['/ui', '/ui/*', '*'], (_req, res) => {
+        res.sendFile(indexHtmlPath);
+      });
+    } else {
+      // Fallback: if dist is missing in production container, use Vite middleware so it never 404s
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+
+      app.use('/ui', (req, res, next) => {
+        if (req.path === '/' || req.path === '') {
+          req.url = '/';
+        }
+        next();
+      });
+
+      app.use(vite.middlewares);
+    }
   }
 
   app.listen(PORT, '0.0.0.0', () => {
