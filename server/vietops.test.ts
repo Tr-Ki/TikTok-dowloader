@@ -292,15 +292,15 @@ test('parseMp4DimensionsFromBuffer and computeScaledDimensions handle portrait a
   fakeTkhd.writeUInt32BE(1920 << 16, 84);
   assert.deepEqual(parseMp4DimensionsFromBuffer(fakeTkhd), { width: 1080, height: 1920 });
 
-  const portrait2k = computeScaledDimensions({ width: 1080, height: 2044 }, 1440);
-  assert.equal(portrait2k.width, 1440);
-  assert.equal(portrait2k.height, 2726);
-  assert.equal(portrait2k.filter, 'scale=1440:-2:flags=lanczos');
+  const portrait1080 = computeScaledDimensions({ width: 720, height: 1280 }, 1080);
+  assert.equal(portrait1080.width, 1080);
+  assert.equal(portrait1080.height, 1920);
+  assert.equal(portrait1080.filter, 'scale=1080:-2:flags=lanczos');
 
-  const landscape4k = computeScaledDimensions({ width: 1920, height: 1080 }, 2160);
-  assert.equal(landscape4k.width, 3840);
-  assert.equal(landscape4k.height, 2160);
-  assert.equal(landscape4k.filter, 'scale=-2:2160:flags=lanczos');
+  const landscape1080 = computeScaledDimensions({ width: 1920, height: 1080 }, 1080);
+  assert.equal(landscape1080.width, 1920);
+  assert.equal(landscape1080.height, 1080);
+  assert.equal(landscape1080.filter, 'scale=-2:1080:flags=lanczos');
 });
 
 test('parseFfmpegDurationSeconds, parseFfmpegTimeSeconds, and buildTranscodeFfmpegArgs work cleanly', async () => {
@@ -321,11 +321,11 @@ test('parseFfmpegDurationSeconds, parseFfmpegTimeSeconds, and buildTranscodeFfmp
   );
   assert.equal(parseFfmpegTimeSeconds('frame= 0'), null);
 
-  const args = buildTranscodeFfmpegArgs(2160, '/tmp/in.mp4', '/tmp/out.mp4');
+  const args = buildTranscodeFfmpegArgs(1080, '/tmp/in.mp4', '/tmp/out.mp4');
   assert.ok(args.includes('-threads') && args[args.indexOf('-threads') + 1] === '3');
   assert.ok(args.includes('0:a?'));
-  assert.ok(args.includes('-maxrate') && args[args.indexOf('-maxrate') + 1] === '8M');
-  assert.ok(args.some((a) => a.includes("scale='if(gt(iw,ih),-2,2160)':'if(gt(iw,ih),2160,-2)':flags=lanczos,setsar=1")));
+  assert.ok(args.includes('-maxrate') && args[args.indexOf('-maxrate') + 1] === '5M');
+  assert.ok(args.some((a) => a.includes("scale='if(gt(iw,ih),-2,1080)':'if(gt(iw,ih),1080,-2)':flags=lanczos,setsar=1")));
 });
 
 test('Transcode endpoints return structured JSON errors (never opaque 500) for invalid inputs and missing jobs', async () => {
@@ -340,21 +340,26 @@ test('Transcode endpoints return structured JSON errors (never opaque 500) for i
     const baseUrl = `http://127.0.0.1:${addr.port}`;
 
     // Invalid resolution on POST /api/transcode/start
-    const badRes = await fetch(`${baseUrl}/api/transcode/start`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ u: 'aHR0cHM6Ly92MTYudGlrdG9rY2RuLmNvbS9hLm1wNA', res: 9999 }),
-    });
-    assert.equal(badRes.status, 400);
-    const badResJson = (await badRes.json()) as { error?: string };
-    assert.ok(badResJson.error && badResJson.error.length > 0);
+    for (const unsupportedRes of [1440, 2160]) {
+      const badRes = await fetch(`${baseUrl}/api/transcode/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          u: 'aHR0cHM6Ly92MTYudGlrdG9rY2RuLmNvbS9hLm1wNA',
+          res: unsupportedRes,
+        }),
+      });
+      assert.equal(badRes.status, 400);
+      const badResJson = (await badRes.json()) as { error?: string };
+      assert.ok(badResJson.error && badResJson.error.length > 0);
+    }
 
     // Disallowed host on POST /api/transcode/start
     const badHostUrl = Buffer.from('https://evil.example.com/video.mp4', 'utf8').toString('base64url');
     const badHost = await fetch(`${baseUrl}/api/transcode/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ u: badHostUrl, res: 2160 }),
+      body: JSON.stringify({ u: badHostUrl, res: 1080 }),
     });
     assert.equal(badHost.status, 403);
     const badHostJson = (await badHost.json()) as { error?: string };

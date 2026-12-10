@@ -32,9 +32,9 @@
 **TikClean** là microservice công cụ tích hợp trong hệ sinh thái **VietOps SuperTools**, đồng thời hoạt động độc lập như một ứng dụng web trích xuất video TikTok chuyên nghiệp.
 
 1. **Xóa Watermark Tức Thì**: Trích xuất video không dính logo (no-watermark) ở định dạng MP4 gốc hoặc chuyển đổi sang chuẩn **H.264** giúp mở mượt mà trên mọi thiết bị Windows (khắc phục hoàn toàn lỗi thiếu codec HEVC `0xc00d5212`).
-2. **Nâng Nét Độ Phân Giải Cao (4K, 2K, 1080p, 720p)**:
-   - Tích hợp công cụ **FFmpeg** trên máy chủ xử lý bộ lọc **Lanczos** tăng cường độ nét lên đến **4K Ultra HD (3840 × 2160)** hoặc **2K Quad HD (1440p)**.
-   - Cơ chế xử lý bất đồng bộ (`/api/transcode/start`, `/status`, `/file`) với thanh tiến trình trực tiếp và tải tệp theo từng phần HTTP Range chunks (8MB), giúp tránh nghẽn timeout hoặc quá tải bộ nhớ.
+2. **Tải Video Tối Đa Full HD 1080p**:
+   - Tải video TikTok ở độ phân giải gốc, tối đa **1080p**; có tùy chọn H.264 để tương thích rộng trên Windows.
+   - Hỗ trợ video độ phân giải thấp và tải slideshow ảnh, nhạc MP3 như thông tin bên dưới.
 3. **Trích Xuất Slideshow & Ảnh Gốc**: Hỗ trợ tải bài đăng dạng trượt ảnh (TikTok Slideshow) với bộ chọn từng ảnh hoặc xem trước trực quan.
 4. **Tải Nhạc Nền & Ảnh Bìa**: Tách file âm thanh nền MP3 và tải ảnh bìa chất lượng cao (`.jpg`/`.webp`).
 5. **Xử Lý Hàng Loạt (Batch Queue)**: Dán danh sách tối đa 5 liên kết TikTok cùng lúc để trích xuất song song.
@@ -88,21 +88,21 @@ npm run test
 npm run build
 ```
 
-### 5. Khởi chạy production server (kèm FFmpeg cho 2K / 4K)
+### 5. Khởi chạy production server
 ```bash
 npm run start
 ```
 
-### Chạy ứng dụng công khai với xử lý 2K/4K
+### Chạy ứng dụng công khai
 
-Vercel không cung cấp FFmpeg trong Node.js serverless function. Để bật chuyển mã 2K/4K:
+Ứng dụng hỗ trợ tải video tối đa **Full HD 1080p**. Không có tùy chọn nâng cấp độ phân giải lên 2K/4K. Nếu cần chuyển video HEVC sang H.264 để tương thích thiết bị, có thể chạy backend với FFmpeg:
 
-1. Deploy [Dockerfile](./Dockerfile) lên một dịch vụ Docker/Node luôn hoạt động có cài FFmpeg.
+1. Deploy [Dockerfile](./Dockerfile) lên một dịch vụ Docker/Node có cài FFmpeg.
 2. Cấu hình `CORS_ORIGINS` ở backend thành `https://tik-tok-dowloader.vercel.app`.
 3. Trong **Vercel → Settings → Environment Variables**, đặt `VITE_API_BASE_URL` thành URL backend (không có dấu `/` cuối), rồi redeploy frontend.
 4. Chạy backend trên một instance duy nhất, không scale về 0. Hàng đợi chuyển mã và tệp tạm hiện được lưu trong bộ nhớ/đĩa của instance đó.
 
-Sau khi cấu hình, giao diện Vercel sẽ gọi API backend riêng; các tùy chọn 2K/4K chỉ hiện khi backend xác nhận FFmpeg sẵn sàng.
+Sau khi cấu hình, giao diện Vercel sẽ gọi API backend riêng để xử lý H.264; độ phân giải đầu ra vẫn tối đa 1080p.
 
 ### Bộ đếm phiên đang online
 
@@ -114,17 +114,9 @@ Bộ đếm công khai dùng Supabase Realtime Presence và đếm các phiên t
 
 ---
 
-## 🌐 Lưu Ý Triển Khai (Deployment) & Tính Năng 2K / 4K
+## 🌐 Giới Hạn Độ Phân Giải
 
-TikTok chỉ lưu trữ video gốc tối đa **Full HD 1080p** hoặc **SD 576p**. Các tùy chọn **4K (2160p)** và **2K (1440p)** là tính năng **nâng nét (Lanczos upscale)** do hệ thống thực hiện trực tiếp trên máy chủ bằng thư viện **FFmpeg**.
-
-- **Khi triển khai lên VPS, Render, Railway, Fly.io hoặc Docker**:
-  - Máy chủ có sẵn công cụ `ffmpeg` (ví dụ trên Ubuntu: `sudo apt install ffmpeg`).
-  - Hệ thống sẽ **tự động kích hoạt toàn bộ tùy chọn 4K và 2K**.
-  - Có thể cấu hình đường dẫn binary tùy chỉnh qua biến môi trường: `FFMPEG_PATH=/path/to/ffmpeg`.
-- **Khi triển khai lên Vercel Serverless**:
-  - Môi trường Serverless Lambda của Vercel mặc định không cài đặt sẵn `ffmpeg` CLI và giới hạn thời gian chạy function (10–15s).
-  - Hệ thống sẽ tự động phát hiện và chuyển sang chế độ tải video nguyên bản (Full HD 1080p Gốc, SD Nhanh, Slideshow ảnh, Nhạc MP3, Ảnh bìa) để đảm bảo không bị gián đoạn hay lỗi timeout.
+TikClean tải video ở độ phân giải gốc do TikTok cung cấp, tối đa **Full HD 1080p**. Ứng dụng không cung cấp nâng nét hoặc tải đầu ra 2K/4K. FFmpeg chỉ được dùng tùy chọn để chuyển mã H.264, giữ giới hạn đầu ra 1080p.
 
 ---
 

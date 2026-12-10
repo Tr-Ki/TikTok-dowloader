@@ -40,8 +40,8 @@ const FAQS = [
     a: 'Có. Với bài đăng dạng ảnh, TikClean hiển thị trình xem từng ảnh và cho phép tải từng ảnh JPG gốc cùng tệp âm thanh MP3 đi kèm.',
   },
   {
-    q: 'Tại sao khi triển khai lên Vercel Serverless lại không có tùy chọn 2K và 4K?',
-    a: 'TikTok vốn chỉ phân phối video tối đa Full HD 1080p hoặc SD 576p. Tùy chọn 2K và 4K là tính năng nâng nét chất lượng cao (Lanczos upscale) trực tiếp trên máy chủ bằng thư viện FFmpeg. Môi trường serverless mặc định của Vercel không tích hợp sẵn FFmpeg, nên hệ thống sẽ tự động nhận diện và ẩn 2K/4K để tránh lỗi xử lý timeout. Khi triển khai trên máy chủ VPS, Docker, Render, Railway hoặc máy chủ có cài đặt FFmpeg, các tùy chọn 2K và 4K sẽ tự động hiển thị đầy đủ.',
+    q: 'Độ phân giải video tải xuống tối đa là bao nhiêu?',
+    a: 'TikClean hỗ trợ tải video tối đa Full HD 1080p. Công cụ không nâng cấp độ phân giải lên 2K hoặc 4K.',
   },
   {
     q: 'Lịch sử video đã tải được lưu ở đâu?',

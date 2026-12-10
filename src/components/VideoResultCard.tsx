@@ -352,7 +352,7 @@ export function VideoResultCard({
                                     ? 'Khuyên dùng'
                                     : opt.isNative
                                       ? 'Tải ngay'
-                                      : 'Nâng nét H.264'}
+                                      : 'Chuyển mã H.264'}
                                 </span>
                               </div>
                               <div className="mt-1 flex w-full items-center justify-between gap-2 font-mono text-xs text-slate-400 tabular-nums">
@@ -394,7 +394,7 @@ export function VideoResultCard({
                           {activeDownloadLabel === selectedResolution.shortLabel
                             ? selectedResolution.isNative
                               ? `Đang tải ${selectedResolution.shortLabel}...`
-                              : `Đang nâng nét ${selectedResolution.shortLabel}${
+                              : `Đang chuyển mã ${selectedResolution.shortLabel}${
                                   downloadProgress !== null
                                     ? ` · ${downloadProgress}%`
                                     : downloadElapsedSec > 0
@@ -423,7 +423,7 @@ export function VideoResultCard({
                           <strong className="text-amber-200">Lưu ý trên Windows:</strong> Bản gốc này dùng nén{' '}
                           <strong className="text-amber-200">HEVC (H.265)</strong>. Nếu Windows báo thiếu codec{' '}
                           <span className="font-mono text-amber-300">0xc00d5212</span> (chỉ có tiếng, mất hình), hãy chọn{' '}
-                          <strong className="text-white">1080p H.264</strong> hoặc <strong className="text-white">2K / 4K H.264</strong> ở trên để mở xem ngay không cần cài thêm codec.
+                          <strong className="text-white">1080p H.264</strong> ở trên để mở xem ngay không cần cài thêm codec.
                         </>
                       ) : (
                         <>

@@ -491,7 +491,7 @@ export async function resolveTikTokVideo(params: {
 
   const makeTranscodeUrl = (
     upstreamUrl: string,
-    targetRes: 720 | 1080 | 1440 | 2160,
+    targetRes: 720 | 1080,
     filename: string
   ) => {
     const encodedUrl = Buffer.from(upstreamUrl, 'utf8').toString('base64url');
@@ -529,40 +529,6 @@ export async function resolveTikTokVideo(params: {
 
   const resolutionOptions: VideoResolutionOption[] = [];
   if (!isSlideshow) {
-    if (ffmpegReady && bestSourceUrl) {
-      const uhd4k = computeScaledDimensions(bestDims, 2160);
-      const uhd4kFile = buildDownloadFilename(authorHandle, videoId, '4k-2160p-h264', 'mp4');
-      resolutionOptions.push({
-        id: 'uhd_2160p',
-        label: '4K Ultra HD (2160p · H.264)',
-        shortLabel: '4K 2160p',
-        resolutionText: uhd4k.text,
-        codec: 'H.264',
-        note: 'Nâng nét Lanczos lên 4K · Phát mượt trên mọi máy',
-        sizeBytes: null,
-        isNative: false,
-        isCompatibleWindows: true,
-        filename: uhd4kFile,
-        downloadUrl: makeTranscodeUrl(bestSourceUrl, 2160, uhd4kFile),
-      });
-
-      const qhd2k = computeScaledDimensions(bestDims, 1440);
-      const qhd2kFile = buildDownloadFilename(authorHandle, videoId, '2k-1440p-h264', 'mp4');
-      resolutionOptions.push({
-        id: 'uhd_1440p',
-        label: '2K Quad HD (1440p · H.264)',
-        shortLabel: '2K 1440p',
-        resolutionText: qhd2k.text,
-        codec: 'H.264',
-        note: 'Nâng nét Lanczos lên 2K · Tương thích Windows & CapCut',
-        sizeBytes: null,
-        isNative: false,
-        isCompatibleWindows: true,
-        filename: qhd2kFile,
-        downloadUrl: makeTranscodeUrl(bestSourceUrl, 1440, qhd2kFile),
-      });
-    }
-
     if (hdUrl && hdCodec !== 'hevc') {
       const hdNativeFile = buildDownloadFilename(authorHandle, videoId, 'hd-nowm', 'mp4');
       const hdEdge = shortEdge(hdDims);
@@ -902,13 +868,13 @@ export async function handleMediaProxy(
   }
 }
 
-const ALLOWED_TRANSCODE_RES = new Set([720, 1080, 1440, 2160]);
+const ALLOWED_TRANSCODE_RES = new Set([720, 1080]);
 const MAX_TRANSCODE_INPUT_BYTES = 100 * 1024 * 1024;
 const TRANSCODE_TIMEOUT_MS = 120_000;
 const TRANSCODE_JOB_TTL_MS = 5 * 60 * 1000;
 const MAX_TRANSCODE_JOBS = 4;
 
-type TargetTranscodeRes = 720 | 1080 | 1440 | 2160;
+type TargetTranscodeRes = 720 | 1080;
 type TranscodeJobStatus = 'queued' | 'downloading' | 'transcoding' | 'ready' | 'error';
 
 interface TranscodeJob {
@@ -956,29 +922,10 @@ export function buildTranscodeFfmpegArgs(
   inPath: string,
   outPath: string
 ): string[] {
-  const preset = targetRes >= 1440 ? 'ultrafast' : 'superfast';
-  const crf =
-    targetRes >= 2160
-      ? '27'
-      : targetRes >= 1440
-        ? '24'
-        : '22';
-  const maxrate =
-    targetRes >= 2160
-      ? '8M'
-      : targetRes >= 1440
-        ? '6M'
-        : targetRes >= 1080
-          ? '5M'
-          : '3.5M';
-  const bufsize =
-    targetRes >= 2160
-      ? '12M'
-      : targetRes >= 1440
-        ? '9M'
-        : targetRes >= 1080
-          ? '8M'
-          : '5M';
+  const preset = 'superfast';
+  const crf = '22';
+  const maxrate = targetRes >= 1080 ? '5M' : '3.5M';
+  const bufsize = targetRes >= 1080 ? '8M' : '5M';
 
   // Use decoded frame dimensions (iw, ih) so rotation metadata or portrait/landscape clips always scale short edge cleanly
   const scaleFilter = `scale='if(gt(iw,ih),-2,${targetRes})':'if(gt(iw,ih),${targetRes},-2)':flags=lanczos,setsar=1`;
@@ -1077,14 +1024,6 @@ async function validateAndNormalizeTranscodeParams(
     }
   | { ok: false; status: number; error: string }
 > {
-  if (!isFfmpegAvailable()) {
-    return {
-      ok: false,
-      status: 501,
-      error: 'Máy chủ hiện tại chưa cài đặt FFmpeg để chuyển mã độ phân giải cao.',
-    };
-  }
-
   const encoded = typeof rawEncoded === 'string' ? rawEncoded.trim() : '';
   const targetResRaw = Number(rawRes);
   if (!encoded || !ALLOWED_TRANSCODE_RES.has(targetResRaw)) {
@@ -1095,6 +1034,14 @@ async function validateAndNormalizeTranscodeParams(
     };
   }
   const targetRes = targetResRaw as TargetTranscodeRes;
+
+  if (!isFfmpegAvailable()) {
+    return {
+      ok: false,
+      status: 501,
+      error: 'Máy chủ hiện tại chưa cài đặt FFmpeg để chuyển mã video sang H.264.',
+    };
+  }
 
   let decodedUrl = '';
   try {
@@ -1339,7 +1286,7 @@ async function processTranscodeJob(job: TranscodeJob, normalizedUrl: string): Pr
     });
 
     job.status = 'transcoding';
-    job.stage = `Đang nâng nét ${job.targetRes}p H.264...`;
+    job.stage = `Đang chuyển mã ${job.targetRes}p H.264...`;
     job.progress = 20;
 
     await runFfmpegTranscode({

@@ -266,7 +266,7 @@ export default function App() {
     setDownloadError(null);
     setNoticeMessage(
       options?.isTranscode
-        ? `Đang chuẩn bị nâng nét ${label} trên máy chủ...`
+        ? `Đang chuẩn bị chuyển mã ${label} trên máy chủ...`
         : `Đang tải xuống ${label}...`
     );
 
@@ -321,7 +321,7 @@ export default function App() {
               for (let attempt = 0; attempt < 180; attempt++) {
                 if (jobStatus === 'ready') break;
                 if (jobStatus === 'error') {
-                  throw new Error(startData.error || `Không thể nâng nét ${label}.`);
+                  throw new Error(startData.error || `Không thể chuyển mã ${label}.`);
                 }
                 await new Promise((resolve) => window.setTimeout(resolve, 900));
                 const pollRes = await fetch(statusEndpoint, { cache: 'no-store' });
@@ -357,7 +357,7 @@ export default function App() {
                   );
                 }
                 if (jobStatus === 'error') {
-                  throw new Error(pollData.error || `Không thể nâng nét ${label}.`);
+                  throw new Error(pollData.error || `Không thể chuyển mã ${label}.`);
                 }
               }
 

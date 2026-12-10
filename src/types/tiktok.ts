@@ -19,8 +19,6 @@ export interface TikTokStats {
 export type VideoCodec = 'h264' | 'hevc' | 'unknown';
 
 export type ResolutionOptionId =
-  | 'uhd_2160p'
-  | 'uhd_1440p'
   | 'hd_1080p_h264'
   | 'hd_1080p_native'
   | 'hd_720p'
