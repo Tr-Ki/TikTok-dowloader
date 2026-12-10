@@ -296,12 +296,19 @@ async function resolveWithTikwm(
 
 let cachedFfmpegAvailable: boolean | null = null;
 
+export function getFfmpegBinary(): string {
+  if (process.env.FFMPEG_PATH && process.env.FFMPEG_PATH.trim()) {
+    return process.env.FFMPEG_PATH.trim();
+  }
+  return 'ffmpeg';
+}
+
 export function isFfmpegAvailable(): boolean {
   if (cachedFfmpegAvailable !== null) {
     return cachedFfmpegAvailable;
   }
   try {
-    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore', timeout: 3_000 });
+    execFileSync(getFfmpegBinary(), ['-version'], { stdio: 'ignore', timeout: 3_000 });
     cachedFfmpegAvailable = true;
   } catch {
     cachedFfmpegAvailable = false;
@@ -1238,7 +1245,7 @@ async function runFfmpegTranscode(params: {
   const args = buildTranscodeFfmpegArgs(params.targetRes, params.inPath, params.outPath);
 
   await new Promise<void>((resolve, reject) => {
-    const child = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const child = spawn(getFfmpegBinary(), args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderrTail = '';
     let durationSec: number | null = null;
     let settled = false;

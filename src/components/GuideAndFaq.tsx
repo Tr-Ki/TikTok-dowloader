@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Mail } from 'lucide-react';
 import { useState } from 'react';
 
 const STEPS = [
@@ -40,6 +40,10 @@ const FAQS = [
     a: 'Có. Với bài đăng dạng ảnh, TikClean hiển thị trình xem từng ảnh và cho phép tải từng ảnh JPG gốc cùng tệp âm thanh MP3 đi kèm.',
   },
   {
+    q: 'Tại sao khi triển khai lên Vercel Serverless lại không có tùy chọn 2K và 4K?',
+    a: 'TikTok vốn chỉ phân phối video tối đa Full HD 1080p hoặc SD 576p. Tùy chọn 2K và 4K là tính năng nâng nét chất lượng cao (Lanczos upscale) trực tiếp trên máy chủ bằng thư viện FFmpeg. Môi trường serverless mặc định của Vercel không tích hợp sẵn FFmpeg, nên hệ thống sẽ tự động nhận diện và ẩn 2K/4K để tránh lỗi xử lý timeout. Khi triển khai trên máy chủ VPS, Docker, Render, Railway hoặc máy chủ có cài đặt FFmpeg, các tùy chọn 2K và 4K sẽ tự động hiển thị đầy đủ.',
+  },
+  {
     q: 'Lịch sử video đã tải được lưu ở đâu?',
     a: 'Toàn bộ lịch sử chỉ được lưu cục bộ trong trình duyệt của bạn (localStorage) để tiện mở lại. Bạn có thể xóa từng mục hoặc xóa toàn bộ bất cứ lúc nào.',
   },
@@ -53,42 +57,42 @@ export function GuideAndFaq() {
       <section
         id="guide"
         aria-label="Hướng dẫn sử dụng và câu hỏi thường gặp"
-        className="mx-auto max-w-6xl px-4 py-12 sm:px-6 border-t border-slate-200"
+        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 border-t border-white/5"
       >
         <div className="mx-auto max-w-5xl">
           <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Quy trình 3 bước tải video sạch logo
             </h2>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-slate-400 leading-relaxed">
               Hoạt động trực tiếp trên trình duyệt máy tính và điện thoại, không cần cài đặt ứng dụng hay đăng nhập tài khoản.
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
             {STEPS.map((step) => (
               <div
                 key={step.number}
-                className="border-t border-slate-200 pt-5"
+                className="border-t border-white/10 pt-6"
               >
-                <p className="font-mono text-sm font-semibold text-rose-600 tabular-nums">
+                <p className="font-mono text-sm font-semibold text-rose-400 tabular-nums">
                   {step.number}
                 </p>
-                <h3 className="mt-2 font-display text-lg font-semibold text-slate-900">
+                <h3 className="mt-2.5 font-display text-lg font-semibold text-white">
                   {step.title}
                 </h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                <p className="mt-2 text-sm text-slate-400 leading-relaxed">
                   {step.description}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="mt-14">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
+          <div className="mt-16">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Câu hỏi thường gặp
             </h2>
-            <div className="mt-5 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+            <div className="mt-6 rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-2xl shadow-black/40 divide-y divide-white/5 overflow-hidden">
               {FAQS.map((item, idx) => {
                 const isOpen = openIndex === idx;
                 return (
@@ -97,18 +101,18 @@ export function GuideAndFaq() {
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenIndex(isOpen ? null : idx)}
-                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-slate-900 hover:bg-slate-50/70 transition-colors cursor-pointer"
+                      className="flex w-full items-center justify-between gap-4 px-6 py-4.5 text-left text-sm font-semibold text-slate-200 hover:bg-white/[0.03] transition-colors cursor-pointer"
                     >
-                      <span>{item.q}</span>
+                      <span className="leading-snug">{item.q}</span>
                       <ChevronDown
-                        className={`h-4 w-4 text-slate-400 shrink-0 transition-transform duration-150 ${
-                          isOpen ? 'rotate-180' : ''
+                        className={`h-4 w-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-rose-400' : ''
                         }`}
                         aria-hidden="true"
                       />
                     </button>
                     {isOpen ? (
-                      <div className="px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                      <div className="px-6 pb-5 text-sm text-slate-300 leading-relaxed">
                         {item.a}
                       </div>
                     ) : null}
@@ -120,18 +124,42 @@ export function GuideAndFaq() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="font-display text-sm font-bold text-slate-900">
-              TikClean
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>Công cụ hỗ trợ tải video TikTok không watermark</span>
+      <footer className="border-t border-white/8 bg-[#070a12]">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-white/5">
+            <div className="flex items-center gap-3">
+              <span className="font-display text-base font-bold text-white tracking-tight">
+                TikClean
+              </span>
+              <span aria-hidden="true" className="text-slate-700">·</span>
+              <span className="text-xs text-slate-400">
+                Công cụ tải video TikTok không dính watermark
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-400">
+              <span className="text-slate-500">Tác giả &amp; Bản quyền:</span>
+              <span className="font-semibold text-slate-200">Phan Trung Kiên</span>
+              <span aria-hidden="true" className="text-slate-700">·</span>
+              <a
+                href="mailto:phantrungkien216@gmail.com"
+                className="inline-flex items-center gap-1.5 font-mono text-slate-300 hover:text-rose-400 transition-colors"
+              >
+                <Mail className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                <span>Gmail: phantrungkien216@gmail.com</span>
+              </a>
+            </div>
           </div>
-          <p>
-            Chỉ sử dụng cho mục đích lưu trữ cá nhân và tôn trọng bản quyền của nhà sáng tạo nội dung.
-          </p>
+
+          <div className="pt-6 flex flex-col gap-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              © {new Date().getFullYear()} TikClean. Toàn bộ bản quyền hệ thống và mã nguồn thuộc về{' '}
+              <strong className="font-semibold text-slate-300">Phan Trung Kiên</strong> (Gmail: phantrungkien216@gmail.com).
+            </p>
+            <p>
+              Chỉ sử dụng cho mục đích cá nhân và tôn trọng quyền tác giả của nhà sáng tạo nội dung TikTok.
+            </p>
+          </div>
         </div>
       </footer>
     </>

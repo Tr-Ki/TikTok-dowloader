@@ -27,16 +27,16 @@ export function HistoryPanel({
     <section
       id="history"
       aria-label="Lịch sử tải gần đây"
-      className="mx-auto max-w-6xl px-4 py-10 sm:px-6"
+      className="mx-auto max-w-6xl px-4 py-12 sm:px-6"
     >
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Lịch sử trích xuất gần đây
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Lưu cục bộ trên trình duyệt để bạn mở lại hoặc tải nhanh bất kỳ lúc nào.
+            <p className="mt-1 text-sm text-slate-400">
+              Lưu cục bộ an toàn trên trình duyệt để bạn mở lại hoặc tải nhanh bất kỳ lúc nào.
             </p>
           </div>
 
@@ -55,15 +55,15 @@ export function HistoryPanel({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm tác giả, nội dung..."
-                  className="h-9 w-52 rounded-lg border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                  placeholder="Tìm tác giả, tiêu đề..."
+                  className="h-10 w-52 sm:w-60 rounded-xl border border-white/10 bg-slate-950/80 pr-3 pl-9 text-sm text-white placeholder:text-slate-500 focus:border-rose-500/80 focus:outline-none focus:ring-4 focus:ring-rose-500/15 transition-all"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={onClearAll}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-rose-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-medium text-slate-300 hover:bg-rose-950/40 hover:border-rose-500/30 hover:text-rose-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Xóa tất cả</span>
@@ -72,11 +72,11 @@ export function HistoryPanel({
           ) : null}
         </div>
 
-        <div className="mt-5 rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        <div className="mt-6 rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-2xl shadow-black/40 overflow-hidden">
           {entries.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-              <History className="h-7 w-7 text-slate-300" aria-hidden="true" />
-              <p className="mt-3 text-sm font-medium text-slate-700">
+            <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+              <History className="h-8 w-8 text-slate-600" aria-hidden="true" />
+              <p className="mt-3 text-sm font-medium text-slate-300">
                 Chưa có video nào trong lịch sử
               </p>
               <p className="mt-1 text-xs text-slate-500">
@@ -84,21 +84,21 @@ export function HistoryPanel({
               </p>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="px-6 py-10 text-center text-sm text-slate-500">
+            <div className="px-6 py-12 text-center text-sm text-slate-400">
               Không tìm thấy kết quả phù hợp với “{searchQuery}”.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-white/5">
               {filtered.map((entry) => (
                 <div
                   key={entry.videoId}
-                  className="flex flex-col gap-3 px-5 py-3.5 hover:bg-slate-50/70 transition-colors sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-6 py-4 hover:bg-white/[0.02] transition-colors sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-slate-900 truncate">
+                    <p className="text-sm sm:text-base font-medium text-slate-100 truncate">
                       {entry.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500 font-mono tabular-nums">
+                    <p className="mt-1 text-xs text-slate-400 font-mono tabular-nums">
                       @{entry.authorHandle} ·{' '}
                       {entry.isSlideshow ? 'Slideshow ảnh' : formatDuration(entry.duration)} ·{' '}
                       {formatFileSize(entry.hdSize || entry.sdSize)}
@@ -109,7 +109,7 @@ export function HistoryPanel({
                     <button
                       type="button"
                       onClick={() => onReloadEntry(entry)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-rose-300 hover:text-rose-700 transition-colors whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-rose-500/50 hover:bg-rose-950/30 hover:text-rose-200 transition-all whitespace-nowrap cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Mở lại</span>
@@ -118,7 +118,7 @@ export function HistoryPanel({
                       type="button"
                       onClick={() => onRemoveEntry(entry.videoId)}
                       aria-label={`Xóa video của @${entry.authorHandle} khỏi lịch sử`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-950/40 hover:text-rose-400 transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>

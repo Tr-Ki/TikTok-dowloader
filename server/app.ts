@@ -62,6 +62,8 @@ function attachVietOpsHeaders(req: RequestWithMeta, res: Response, next: NextFun
   res.setHeader('X-Powered-By', 'ASP.NET');
   res.setHeader('Content-Language', lang);
   res.setHeader('X-VietOps-Request-Id', requestId);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
 }
 

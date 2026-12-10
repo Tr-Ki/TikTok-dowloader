@@ -88,7 +88,7 @@ npm run test
 npm run build
 ```
 
-### 5. Khởi chạy production server
+### 5. Khởi chạy production server (kèm FFmpeg cho 2K / 4K)
 ```bash
 npm run start
 ```
@@ -103,6 +103,20 @@ Vercel không cung cấp FFmpeg trong Node.js serverless function. Để bật c
 4. Chạy backend trên một instance duy nhất, không scale về 0. Hàng đợi chuyển mã và tệp tạm hiện được lưu trong bộ nhớ/đĩa của instance đó.
 
 Sau khi cấu hình, giao diện Vercel sẽ gọi API backend riêng; các tùy chọn 2K/4K chỉ hiện khi backend xác nhận FFmpeg sẵn sàng.
+
+---
+
+## 🌐 Lưu Ý Triển Khai (Deployment) & Tính Năng 2K / 4K
+
+TikTok chỉ lưu trữ video gốc tối đa **Full HD 1080p** hoặc **SD 576p**. Các tùy chọn **4K (2160p)** và **2K (1440p)** là tính năng **nâng nét (Lanczos upscale)** do hệ thống thực hiện trực tiếp trên máy chủ bằng thư viện **FFmpeg**.
+
+- **Khi triển khai lên VPS, Render, Railway, Fly.io hoặc Docker**:
+  - Máy chủ có sẵn công cụ `ffmpeg` (ví dụ trên Ubuntu: `sudo apt install ffmpeg`).
+  - Hệ thống sẽ **tự động kích hoạt toàn bộ tùy chọn 4K và 2K**.
+  - Có thể cấu hình đường dẫn binary tùy chỉnh qua biến môi trường: `FFMPEG_PATH=/path/to/ffmpeg`.
+- **Khi triển khai lên Vercel Serverless**:
+  - Môi trường Serverless Lambda của Vercel mặc định không cài đặt sẵn `ffmpeg` CLI và giới hạn thời gian chạy function (10–15s).
+  - Hệ thống sẽ tự động phát hiện và chuyển sang chế độ tải video nguyên bản (Full HD 1080p Gốc, SD Nhanh, Slideshow ảnh, Nhạc MP3, Ảnh bìa) để đảm bảo không bị gián đoạn hay lỗi timeout.
 
 ---
 
@@ -131,6 +145,8 @@ Sau khi cấu hình, giao diện Vercel sẽ gọi API backend riêng; các tùy
 
 ---
 
-## 📄 Giấy Phép & Bản Quyền
+## 👤 Tác Giả & Bản Quyền
 
-Phát hành dưới giấy phép MIT. Chỉ sử dụng cho mục đích lưu trữ cá nhân và tôn trọng bản quyền của nhà sáng tạo nội dung trên TikTok.
+- **Tác giả & Nhà phát triển**: **Phan Trung Kiên**
+- **Email liên hệ**: [phantrungkien216@gmail.com](mailto:phantrungkien216@gmail.com)
+- **Bản quyền**: © 2026 **TikClean** & **Phan Trung Kiên**. Toàn bộ mã nguồn phát hành dưới giấy phép MIT. Chỉ sử dụng cho mục đích lưu trữ cá nhân và tôn trọng bản quyền của nhà sáng tạo nội dung trên TikTok.

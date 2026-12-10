@@ -100,21 +100,21 @@ export function VideoResultCard({
       aria-label="Kết quả trích xuất video"
       className="mx-auto max-w-6xl px-4 pb-10 sm:px-6"
     >
-      <div className="mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
+      <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 sm:p-8 shadow-2xl shadow-black/40">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           {/* Left column: Interactive 9:16 video player or photo slideshow */}
           <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="relative w-full max-w-[300px] overflow-hidden rounded-xl border border-slate-200 bg-slate-950 aspect-[9/16]">
+            <div className="relative w-full max-w-[300px] overflow-hidden rounded-2xl border border-white/10 bg-black aspect-[9/16] shadow-2xl shadow-black/60">
               {video.isSlideshow && video.imageUrls.length > 0 ? (
                 <>
                   <img
                     src={video.imageUrls[slideIndex]}
                     alt={`Ảnh ${slideIndex + 1} trong slideshow của ${video.author.nickname}`}
                     referrerPolicy="no-referrer"
-                    className="h-full w-full object-contain bg-slate-950"
+                    className="h-full w-full object-contain bg-black"
                   />
                   {video.imageUrls.length > 1 ? (
-                    <div className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-lg bg-slate-950/75 px-2.5 py-1.5 text-xs text-white backdrop-blur-xs">
+                    <div className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/85 px-3 py-1.5 text-xs text-white backdrop-blur-md">
                       <button
                         type="button"
                         aria-label="Ảnh trước"
@@ -123,7 +123,7 @@ export function VideoResultCard({
                             prev === 0 ? video.imageUrls.length - 1 : prev - 1
                           )
                         }
-                        className="p-1 hover:text-rose-400 cursor-pointer"
+                        className="p-1 hover:text-rose-400 transition-colors cursor-pointer"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
@@ -138,7 +138,7 @@ export function VideoResultCard({
                             prev === video.imageUrls.length - 1 ? 0 : prev + 1
                           )
                         }
-                        className="p-1 hover:text-rose-400 cursor-pointer"
+                        className="p-1 hover:text-rose-400 transition-colors cursor-pointer"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
@@ -155,7 +155,7 @@ export function VideoResultCard({
                     playsInline
                     preload="metadata"
                     aria-label={`Trình phát video của ${video.author.nickname}`}
-                    className="h-full w-full object-contain bg-slate-950"
+                    className="h-full w-full object-contain bg-black"
                     onLoadedMetadata={(e) => {
                       if (e.currentTarget.videoWidth === 0 || e.currentTarget.videoHeight === 0) {
                         setVideoCodecIssue(true);
@@ -166,7 +166,7 @@ export function VideoResultCard({
                     onError={() => setCoverFailed(true)}
                   />
                   {videoCodecIssue ? (
-                    <div className="pointer-events-none absolute inset-x-2 top-2 rounded-lg bg-slate-950/85 px-3 py-2 text-[11px] text-amber-200 leading-snug">
+                    <div className="pointer-events-none absolute inset-x-2 top-2 rounded-xl border border-amber-500/20 bg-slate-950/90 px-3 py-2 text-[11px] text-amber-200 leading-snug backdrop-blur-md">
                       Trình duyệt không giải mã được hình ảnh của luồng này. Hãy chọn bản H.264 bên cạnh để tải về.
                     </div>
                   ) : null}
@@ -174,7 +174,7 @@ export function VideoResultCard({
               )}
 
               {video.isSlideshow && video.imageUrls.length === 0 && (
-                <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-slate-400">
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-slate-500">
                   <Film className="h-8 w-8" aria-hidden="true" />
                   <p className="text-xs">Không có bản xem trước</p>
                 </div>
@@ -185,15 +185,15 @@ export function VideoResultCard({
               <div
                 role="group"
                 aria-label="So sánh bản xem trước"
-                className="mt-3 inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1"
+                className="mt-3.5 inline-flex items-center gap-1 rounded-xl border border-white/10 bg-slate-950/80 p-1"
               >
                 <button
                   type="button"
                   onClick={() => setPreviewMode('clean')}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                     previewMode === 'clean'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white/10 text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   Bản đã xóa logo
@@ -201,10 +201,10 @@ export function VideoResultCard({
                 <button
                   type="button"
                   onClick={() => setPreviewMode('watermark')}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                     previewMode === 'watermark'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white/10 text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   Bản gốc có logo
@@ -223,18 +223,18 @@ export function VideoResultCard({
                     alt={`Ảnh đại diện của ${video.author.nickname}`}
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}
-                    className="h-11 w-11 rounded-full border border-slate-200 object-cover shrink-0 bg-slate-100"
+                    className="h-12 w-12 rounded-full border border-white/15 object-cover shrink-0 bg-slate-800 shadow-md"
                   />
                 ) : (
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-500 shrink-0">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-slate-800 text-slate-400 shrink-0 shadow-md">
                     <User className="h-5 w-5" aria-hidden="true" />
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="font-display text-base font-semibold text-slate-900 truncate">
+                  <p className="font-display text-base sm:text-lg font-semibold text-white truncate">
                     {video.author.nickname}
                   </p>
-                  <p className="text-sm text-slate-500 truncate">
+                  <p className="text-sm text-slate-400 truncate">
                     @{video.author.uniqueId}
                   </p>
                 </div>
@@ -244,11 +244,11 @@ export function VideoResultCard({
                 <button
                   type="button"
                   onClick={handleCopySource}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {copiedSource ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                       <span>Đã chép</span>
                     </>
                   ) : (
@@ -263,20 +263,20 @@ export function VideoResultCard({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Mở bài đăng gốc trên TikTok"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white transition-colors"
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </div>
             </div>
 
-            <h2 className="mt-4 text-base font-medium text-slate-800 leading-relaxed">
+            <h2 className="mt-4 text-base sm:text-lg font-medium text-slate-200 leading-relaxed">
               {video.title}
             </h2>
 
             {/* Unboxed typographic metadata separated by · */}
-            <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 font-mono tabular-nums">
-              <span className="font-sans font-medium text-emerald-700">
+            <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400 font-mono tabular-nums">
+              <span className="font-sans font-medium text-emerald-400">
                 {video.isSlideshow ? 'Ảnh gốc không logo' : 'Đã xóa logo'}
               </span>
               <span aria-hidden="true">·</span>
@@ -293,24 +293,24 @@ export function VideoResultCard({
               <span>{formatCompactNumber(video.stats.comments)} bình luận</span>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 border-y border-slate-100 py-3 text-sm text-slate-600">
-              <Music className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
+            <div className="mt-4 flex items-center gap-2 border-y border-white/5 py-3 text-sm text-slate-300">
+              <Music className="h-4 w-4 text-rose-400 shrink-0" aria-hidden="true" />
               <span className="truncate">
                 {video.musicTitle} — {video.musicAuthor}
               </span>
             </div>
 
             {/* Download options */}
-            <div className="mt-5 space-y-3">
+            <div className="mt-5 space-y-3.5">
               {!video.isSlideshow ? (
                 selectedResolution ? (
                   <>
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                           Chọn độ phân giải tải xuống
                         </span>
-                        <span className="font-mono text-xs text-slate-500 tabular-nums">
+                        <span className="font-mono text-xs text-slate-400 tabular-nums">
                           {selectedResolution.resolutionText} · {selectedResolution.codec}
                         </span>
                       </div>
@@ -318,7 +318,7 @@ export function VideoResultCard({
                       <div
                         role="radiogroup"
                         aria-label="Chọn độ phân giải video"
-                        className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
                       >
                         {resolutionOptions.map((opt) => {
                           const isSelected = opt.id === selectedResolution.id;
@@ -329,23 +329,23 @@ export function VideoResultCard({
                               role="radio"
                               aria-checked={isSelected}
                               onClick={() => setSelectedResId(opt.id)}
-                              className={`flex flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                              className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
                                 isSelected
-                                  ? 'border-rose-500 bg-rose-50/60 ring-1 ring-rose-500'
-                                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+                                  ? 'border-rose-500/80 bg-rose-950/30 ring-1 ring-rose-500/80 shadow-lg shadow-rose-950/40'
+                                  : 'border-white/10 bg-slate-950/60 hover:border-white/20 hover:bg-slate-950/90'
                               }`}
                             >
                               <div className="flex w-full items-center justify-between gap-2">
-                                <span className="text-sm font-semibold text-slate-900">
+                                <span className="text-sm font-semibold text-white">
                                   {opt.shortLabel}
                                 </span>
                                 <span
                                   className={`text-[11px] font-medium ${
                                     opt.recommended
-                                      ? 'text-rose-600'
+                                      ? 'text-rose-400'
                                       : opt.isNative
-                                        ? 'text-emerald-700'
-                                        : 'text-slate-500'
+                                        ? 'text-emerald-400'
+                                        : 'text-slate-400'
                                   }`}
                                 >
                                   {opt.recommended
@@ -355,7 +355,7 @@ export function VideoResultCard({
                                       : 'Nâng nét H.264'}
                                 </span>
                               </div>
-                              <div className="mt-1 flex w-full items-center justify-between gap-2 font-mono text-xs text-slate-500 tabular-nums">
+                              <div className="mt-1 flex w-full items-center justify-between gap-2 font-mono text-xs text-slate-400 tabular-nums">
                                 <span>
                                   {opt.resolutionText} · {opt.codec}
                                 </span>
@@ -382,9 +382,9 @@ export function VideoResultCard({
                           }
                         )
                       }
-                      className="flex w-full items-center justify-between gap-4 rounded-xl bg-rose-600 px-5 py-3.5 text-left text-white hover:bg-rose-700 active:bg-rose-800 disabled:opacity-75 disabled:cursor-wait transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+                      className="flex w-full items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-rose-600 px-5 py-4 text-left text-white shadow-xl shadow-rose-600/30 hover:opacity-95 active:scale-[0.99] disabled:opacity-75 disabled:cursor-wait transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f19]"
                     >
-                      <span className="inline-flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap">
+                      <span className="inline-flex items-center gap-2.5 text-sm sm:text-base font-semibold whitespace-nowrap">
                         {activeDownloadLabel === selectedResolution.shortLabel ? (
                           <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
                         ) : (
@@ -404,7 +404,7 @@ export function VideoResultCard({
                             : `Tải Video · ${selectedResolution.label}`}
                         </span>
                       </span>
-                      <span className="font-mono text-xs text-rose-100 tabular-nums whitespace-nowrap">
+                      <span className="font-mono text-xs sm:text-sm text-rose-100 tabular-nums whitespace-nowrap">
                         {selectedResolution.sizeBytes
                           ? formatFileSize(selectedResolution.sizeBytes)
                           : selectedResolution.resolutionText}
@@ -412,18 +412,18 @@ export function VideoResultCard({
                     </button>
 
                     <p
-                      className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
+                      className={`rounded-2xl border px-4 py-3 text-xs leading-relaxed ${
                         !selectedResolution.isCompatibleWindows
-                          ? 'border-amber-200/80 bg-amber-50/70 text-amber-950'
-                          : 'border-slate-200 bg-slate-50 text-slate-600'
+                          ? 'border-amber-500/30 bg-amber-950/30 text-amber-200/90'
+                          : 'border-white/5 bg-slate-950/60 text-slate-400'
                       }`}
                     >
                       {!selectedResolution.isCompatibleWindows ? (
                         <>
-                          <strong>Lưu ý trên Windows:</strong> Bản gốc này dùng nén{' '}
-                          <strong>HEVC (H.265)</strong>. Nếu Windows báo thiếu codec{' '}
-                          <span className="font-mono">0xc00d5212</span> (chỉ có tiếng, mất hình), hãy chọn{' '}
-                          <strong>1080p H.264</strong> hoặc <strong>2K / 4K H.264</strong> ở trên để mở xem ngay không cần cài thêm codec.
+                          <strong className="text-amber-200">Lưu ý trên Windows:</strong> Bản gốc này dùng nén{' '}
+                          <strong className="text-amber-200">HEVC (H.265)</strong>. Nếu Windows báo thiếu codec{' '}
+                          <span className="font-mono text-amber-300">0xc00d5212</span> (chỉ có tiếng, mất hình), hãy chọn{' '}
+                          <strong className="text-white">1080p H.264</strong> hoặc <strong className="text-white">2K / 4K H.264</strong> ở trên để mở xem ngay không cần cài thêm codec.
                         </>
                       ) : (
                         <>
@@ -453,7 +453,7 @@ export function VideoResultCard({
                         });
                       }
                     }}
-                    className="flex w-full items-center justify-between gap-4 rounded-xl bg-rose-600 px-5 py-3.5 text-left text-white hover:bg-rose-700 disabled:opacity-60 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-rose-600 to-rose-500 px-5 py-3.5 text-left text-white shadow-xl shadow-rose-600/30 hover:opacity-95 disabled:opacity-60 transition-all cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap">
                       <ImageIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -482,7 +482,7 @@ export function VideoResultCard({
                               });
                             }
                           }}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Ảnh {idx + 1}</span>
@@ -505,12 +505,12 @@ export function VideoResultCard({
                           `tikclean_${video.id}_audio.mp3`,
                       })
                     }
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60 disabled:cursor-wait transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:border-white/20 hover:text-white disabled:opacity-60 disabled:cursor-wait transition-all whitespace-nowrap cursor-pointer shadow-md"
                   >
                     {activeDownloadLabel === 'Nhạc MP3' ? (
-                      <Loader2 className="h-4 w-4 text-rose-600 shrink-0 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-4 w-4 text-rose-400 shrink-0 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Music className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                      <Music className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
                     )}
                     <span>
                       {activeDownloadLabel === 'Nhạc MP3'
@@ -531,12 +531,12 @@ export function VideoResultCard({
                           `tikclean_${video.id}_cover.jpg`,
                       })
                     }
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60 disabled:cursor-wait transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:border-white/20 hover:text-white disabled:opacity-60 disabled:cursor-wait transition-all whitespace-nowrap cursor-pointer shadow-md"
                   >
                     {activeDownloadLabel === 'Ảnh bìa' ? (
-                      <Loader2 className="h-4 w-4 text-rose-600 shrink-0 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-4 w-4 text-rose-400 shrink-0 animate-spin" aria-hidden="true" />
                     ) : (
-                      <ImageIcon className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                      <ImageIcon className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
                     )}
                     <span>
                       {activeDownloadLabel === 'Ảnh bìa'
@@ -550,7 +550,7 @@ export function VideoResultCard({
               {downloadError ? (
                 <p
                   role="alert"
-                  className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
+                  className="rounded-2xl border border-rose-500/30 bg-rose-950/50 px-4 py-3 text-xs font-medium text-rose-300"
                 >
                   {downloadError}
                 </p>
@@ -559,13 +559,13 @@ export function VideoResultCard({
               {readyDownload ? (
                 <div
                   role="status"
-                  className="flex flex-col gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/40 p-4 text-xs text-emerald-100 backdrop-blur-md shadow-xl shadow-emerald-950/20 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-emerald-900">
+                    <p className="font-semibold text-emerald-300">
                       Đã sẵn sàng lưu về máy ({formatFileSize(readyDownload.sizeBytes)})
                     </p>
-                    <p className="mt-0.5 truncate font-mono text-[11px] text-emerald-800">
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-emerald-200/80">
                       {readyDownload.filename}
                     </p>
                   </div>
@@ -573,7 +573,7 @@ export function VideoResultCard({
                     <a
                       href={readyDownload.blobUrl}
                       download={readyDownload.filename}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-emerald-600/30 hover:bg-emerald-500 transition-colors whitespace-nowrap cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Lưu tệp về máy</span>
@@ -582,7 +582,7 @@ export function VideoResultCard({
                       href={readyDownload.directUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-medium text-emerald-900 hover:bg-emerald-100 transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-900/40 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-900/60 transition-colors whitespace-nowrap cursor-pointer"
                     >
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       <span>Mở tab mới</span>
@@ -603,7 +603,7 @@ export function VideoResultCard({
                           `tikclean_${video.id}_watermark.mp4`,
                       })
                     }
-                    className="text-xs text-slate-500 underline decoration-slate-300 underline-offset-3 hover:text-slate-800 disabled:opacity-50 transition-colors cursor-pointer"
+                    className="text-xs text-slate-500 underline decoration-slate-700 underline-offset-3 hover:text-slate-300 disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     Tải bản gốc có watermark TikTok ({formatFileSize(video.sizes.wm)})
                   </button>
