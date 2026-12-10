@@ -104,6 +104,14 @@ Vercel không cung cấp FFmpeg trong Node.js serverless function. Để bật c
 
 Sau khi cấu hình, giao diện Vercel sẽ gọi API backend riêng; các tùy chọn 2K/4K chỉ hiện khi backend xác nhận FFmpeg sẵn sàng.
 
+### Bộ đếm phiên đang online
+
+Bộ đếm công khai dùng Supabase Realtime Presence và đếm các phiên trình duyệt đang kết nối, không xác định người duy nhất; số liệu có thể dao động hoặc bị giả mạo. TikClean chỉ gửi một mã phiên ngẫu nhiên tạm thời, không lưu IP hoặc danh tính. Supabase vẫn có thể nhận metadata kết nối cần thiết để cung cấp dịch vụ theo chính sách riêng tư của họ.
+
+1. Tạo project Supabase và lấy **Project URL** cùng **anon/publishable key** trong phần API keys.
+2. Trong **Vercel → Settings → Environment Variables**, thêm `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`.
+3. Đảm bảo Realtime được bật trong project Supabase, rồi redeploy ứng dụng. Không dùng `service_role` key ở frontend.
+
 ---
 
 ## 🌐 Lưu Ý Triển Khai (Deployment) & Tính Năng 2K / 4K

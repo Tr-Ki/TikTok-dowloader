@@ -1,4 +1,5 @@
 import type { DownloadMode } from '../types/tiktok';
+import { LiveVisitorCount } from './LiveVisitorCount';
 
 interface HeaderProps {
   historyCount: number;
@@ -13,7 +14,7 @@ export function Header({
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-white/8 bg-[#0b0f19]/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:gap-8 sm:px-6">
         <a
           href="#top"
           className="font-display text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 rounded"
@@ -53,11 +54,12 @@ export function Header({
           </a>
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <LiveVisitorCount />
           <button
             type="button"
             onClick={onQuickPasteFocus}
-            className="rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-rose-600/25 hover:from-rose-500 hover:to-rose-600 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f19]"
+            className="rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 px-3 py-2 text-sm font-semibold text-white shadow-md shadow-rose-600/25 hover:from-rose-500 hover:to-rose-600 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f19] sm:px-4"
           >
             Dán liên kết
           </button>
