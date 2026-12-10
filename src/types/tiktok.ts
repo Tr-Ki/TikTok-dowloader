@@ -16,8 +16,37 @@ export interface TikTokStats {
   shares: number;
 }
 
+export type VideoCodec = 'h264' | 'hevc' | 'unknown';
+
+export type ResolutionOptionId =
+  | 'uhd_2160p'
+  | 'uhd_1440p'
+  | 'hd_1080p_h264'
+  | 'hd_1080p_native'
+  | 'hd_720p'
+  | 'sd_native';
+
+export interface VideoResolutionOption {
+  id: ResolutionOptionId;
+  label: string;
+  shortLabel: string;
+  resolutionText: string;
+  codec: 'H.264' | 'HEVC';
+  note: string;
+  sizeBytes: number | null;
+  isNative: boolean;
+  isCompatibleWindows: boolean;
+  recommended?: boolean;
+  filename: string;
+  downloadUrl: string;
+}
+
+export interface VideoDimensions {
+  width: number;
+  height: number;
+}
+
 export interface ResolvedVideo {
-  token: string;
   id: string;
   sourceUrl: string;
   title: string;
@@ -35,6 +64,15 @@ export interface ResolvedVideo {
     sd: number | null;
     wm: number | null;
   };
+  codecs?: {
+    hd: VideoCodec;
+    sd: VideoCodec;
+  };
+  dimensions?: {
+    hd: VideoDimensions | null;
+    sd: VideoDimensions | null;
+  };
+  resolutionOptions?: VideoResolutionOption[];
   variants: {
     hasHd: boolean;
     hasSd: boolean;
@@ -51,6 +89,20 @@ export interface ResolvedVideo {
     cover: string | null;
   };
   imageUrls: string[];
+  slideDownloadUrls?: string[];
+}
+
+export interface VietOpsSessionInfo {
+  proxied: boolean;
+  verified: boolean;
+  toolSlug: string;
+  lang: 'vi' | 'en';
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+  } | null;
 }
 
 export interface BatchItem {
@@ -73,4 +125,12 @@ export interface HistoryEntry {
   savedAt: number;
   hdSize: number | null;
   sdSize: number | null;
+}
+
+export interface ReadyDownloadInfo {
+  label: string;
+  filename: string;
+  blobUrl: string;
+  directUrl: string;
+  sizeBytes: number;
 }

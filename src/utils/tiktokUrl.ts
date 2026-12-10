@@ -16,8 +16,8 @@ export const SAMPLE_TIKTOK_LINKS = [
     url: 'https://www.tiktok.com/@tiktok/video/7106594312292453675',
   },
   {
-    label: 'Video ngắn mẫu #2',
-    url: 'https://www.tiktok.com/@khaby.lame/video/7094309567912922374',
+    label: 'Video ảo thuật mẫu #2',
+    url: 'https://www.tiktok.com/@zachking/video/6768504823336815877',
   },
 ];
 
@@ -195,7 +195,7 @@ export function buildDownloadFilename(
   authorHandle: string,
   videoId: string,
   suffix: string,
-  extension: 'mp4' | 'mp3' | 'jpg'
+  extension: 'mp4' | 'mp3' | 'jpg' | 'webp'
 ): string {
   const safeHandle = (authorHandle || 'tiktok')
     .toLowerCase()
@@ -207,6 +207,33 @@ export function buildDownloadFilename(
     .slice(0, 32) || 'video';
   const safeSuffix = suffix.replace(/[^a-z0-9_-]+/gi, '');
   return `tikclean_${safeHandle}_${safeId}_${safeSuffix}.${extension}`;
+}
+
+export function resolveClientApiPath(
+  rawUrl: string,
+  currentPathname?: string
+): string {
+  if (!rawUrl || /^https?:\/\//i.test(rawUrl) || rawUrl.startsWith('/')) {
+    return rawUrl;
+  }
+  const pathname =
+    currentPathname ??
+    (typeof window !== 'undefined' ? window.location.pathname : '/');
+  if (rawUrl.startsWith('./') && /^\/proxy\/[^/]+$/i.test(pathname)) {
+    return `${pathname}/${rawUrl.slice(2)}`;
+  }
+  return rawUrl;
+}
+
+export function extractFilenameFromDownloadUrl(rawUrl: string): string {
+  try {
+    const qIndex = rawUrl.indexOf('?');
+    if (qIndex === -1) return '';
+    const params = new URLSearchParams(rawUrl.slice(qIndex + 1));
+    return params.get('f') || '';
+  } catch {
+    return '';
+  }
 }
 
 export function upsertHistoryEntry(

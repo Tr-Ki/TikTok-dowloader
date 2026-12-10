@@ -124,7 +124,7 @@ export function UrlWorkspace({
                   placeholder="Dán link TikTok (tiktok.com/@user/video/... hoặc vt.tiktok.com/...)"
                   aria-invalid={Boolean(errorMessage)}
                   aria-describedby={errorMessage ? 'url-error-message' : undefined}
-                  className="h-12 w-full rounded-xl border border-slate-300 bg-white pr-24 pl-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                  className="h-12 w-full rounded-xl border border-slate-300 bg-white pr-28 pl-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
                 />
                 <div className="absolute inset-y-0 right-2 flex items-center gap-1">
                   {singleUrl ? (

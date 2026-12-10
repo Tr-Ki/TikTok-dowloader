@@ -16,16 +16,20 @@ const STEPS = [
   },
   {
     number: '03.',
-    title: 'Chọn định dạng HD, MP4 chuẩn hoặc MP3',
+    title: 'Chọn bản H.264, HD 1080p hoặc MP3',
     description:
-      'Nhấn Tải Video Không Logo (HD) để lưu tệp MP4 chất lượng cao về máy, tải từng ảnh gốc nếu là slideshow, hoặc tách riêng âm thanh MP3.',
+      'Nhấn nút tải bản H.264 để phát mượt trên mọi máy Windows, macOS và điện thoại, chọn bản 1080p gốc (HEVC) nếu cần độ phân giải cao nhất, hoặc tách nhạc MP3.',
   },
 ];
 
 const FAQS = [
   {
+    q: 'Tại sao mở video tải về trên Windows bị báo thiếu codec 0xc00d5212 hoặc chỉ nghe tiếng không thấy hình?',
+    a: 'Một số video 1080p gốc của TikTok dùng chuẩn nén HEVC (H.265) mà trình phát mặc định trên Windows không cài sẵn (thường đòi mua HEVC Video Extensions 0.99 USD). TikClean tự động nhận diện điều này và đưa bản MP4 chuẩn H.264 (nút màu đỏ) lên đầu để bạn mở xem ngay có đủ cả hình lẫn tiếng trên mọi máy Windows, hoặc bạn có thể mở bản 1080p HEVC bằng VLC / PotPlayer.',
+  },
+  {
     q: 'Video tải về có bị mờ hoặc dính logo TikTok ở góc không?',
-    a: 'Không. TikClean lấy luồng video sạch trực tiếp từ máy chủ phân phối gốc trước khi chèn watermark, giữ nguyên độ phân giải HD và tốc độ khung hình ban đầu.',
+    a: 'Không. TikClean lấy luồng video sạch trực tiếp từ máy chủ phân phối gốc trước khi chèn watermark, giữ nguyên độ phân giải và tốc độ khung hình ban đầu.',
   },
   {
     q: 'Công cụ có hỗ trợ liên kết rút gọn từ ứng dụng di động không?',

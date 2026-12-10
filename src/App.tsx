@@ -9,10 +9,14 @@ import type {
   BatchItem,
   DownloadMode,
   HistoryEntry,
+  ReadyDownloadInfo,
   ResolvedVideo,
 } from './types/tiktok';
 import {
+  extractFilenameFromDownloadUrl,
+  formatFileSize,
   parseBatchInput,
+  resolveClientApiPath,
   upsertHistoryEntry,
   validateTikTokUrl,
 } from './utils/tiktokUrl';
@@ -42,9 +46,33 @@ export default function App() {
   const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadSavedHistory());
   const [activeDownloadLabel, setActiveDownloadLabel] = useState<string | null>(null);
+  const [downloadElapsedSec, setDownloadElapsedSec] = useState<number>(0);
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [readyDownload, setReadyDownload] = useState<ReadyDownloadInfo | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const activeBlobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (activeBlobUrlRef.current) {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeDownloadLabel) {
+      setDownloadElapsedSec(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setDownloadElapsedSec((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [activeDownloadLabel]);
 
   useEffect(() => {
     try {
@@ -79,22 +107,27 @@ export default function App() {
   };
 
   const resolveSingleLink = async (rawInput: string): Promise<ResolvedVideo> => {
-    const response = await fetch('/api/resolve', {
+    const response = await fetch(resolveClientApiPath('./api/resolve'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: rawInput, preferHd }),
     });
     const payload = (await response.json()) as {
       video?: ResolvedVideo;
+      data?: { video?: ResolvedVideo } | null;
       error?: string;
+      msg?: string;
     };
 
-    if (!response.ok || !payload.video) {
+    const resolved = payload.video || payload.data?.video;
+    if (!response.ok || !resolved) {
       throw new Error(
-        payload.error || 'Không thể trích xuất video từ liên kết này.'
+        payload.error ||
+          payload.msg ||
+          'Không thể trích xuất video từ liên kết này.'
       );
     }
-    return payload.video;
+    return resolved;
   };
 
   const handleSubmitSingle = async (urlOverride?: string) => {
@@ -106,6 +139,7 @@ export default function App() {
     }
 
     setErrorMessage(null);
+    setDownloadError(null);
     setIsLoading(true);
 
     try {
@@ -199,18 +233,224 @@ export default function App() {
     }, 150);
   };
 
-  const handleTriggerDownload = (url: string, label: string) => {
+  const extractHttpErrorMessage = async (
+    response: Response,
+    label: string
+  ): Promise<string> => {
+    const errPayload = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      msg?: string;
+      message?: string;
+    };
+    return (
+      errPayload.error ||
+      errPayload.msg ||
+      errPayload.message ||
+      `Không thể tải ${label} (HTTP ${response.status}).`
+    );
+  };
+
+  const handleTriggerDownload = async (
+    rawUrl: string,
+    label: string,
+    options?: { isTranscode?: boolean; filename?: string }
+  ) => {
+    const resolvedUrl = resolveClientApiPath(rawUrl);
+    const desiredFilename =
+      options?.filename || extractFilenameFromDownloadUrl(resolvedUrl) || 'tikclean_media.mp4';
+
     setActiveDownloadLabel(label);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = '';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showNotice(`Đang bắt đầu tải xuống: ${label}`);
-    window.setTimeout(() => {
+    setDownloadProgress(null);
+    setDownloadError(null);
+    setNoticeMessage(
+      options?.isTranscode
+        ? `Đang chuẩn bị nâng nét ${label} trên máy chủ...`
+        : `Đang tải xuống ${label}...`
+    );
+
+    try {
+      let blob: Blob | null = null;
+      let downloadResponse: Response | null = null;
+      let directDownloadUrl = resolvedUrl;
+
+      const isTranscodeUrl =
+        Boolean(options?.isTranscode) || resolvedUrl.includes('/api/transcode?');
+
+      if (isTranscodeUrl) {
+        const qIndex = resolvedUrl.indexOf('?');
+        const params = new URLSearchParams(qIndex !== -1 ? resolvedUrl.slice(qIndex + 1) : '');
+        const u = params.get('u');
+        const targetRes = params.get('res');
+        const fileParam = params.get('f') || desiredFilename;
+
+        if (u && targetRes) {
+          const startRes = await fetch(resolveClientApiPath('./api/transcode/start'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ u, res: targetRes, f: fileParam }),
+          });
+
+          if (startRes.status !== 404) {
+            if (!startRes.ok) {
+              throw new Error(await extractHttpErrorMessage(startRes, label));
+            }
+            const startData = (await startRes.json()) as {
+              jobId?: string;
+              status?: string;
+              stage?: string;
+              progress?: number;
+              sizeBytes?: number | null;
+              statusUrl?: string;
+              fileUrl?: string;
+              error?: string;
+            };
+
+            if (startData.jobId) {
+              const statusEndpoint = resolveClientApiPath(
+                startData.statusUrl || `./api/transcode/status/${startData.jobId}`
+              );
+              let finalFileUrl = startData.fileUrl || `./api/transcode/file/${startData.jobId}`;
+              let finalSizeBytes: number | null = startData.sizeBytes ?? null;
+              let jobStatus = startData.status || 'queued';
+              if (typeof startData.progress === 'number') {
+                setDownloadProgress(startData.progress);
+              }
+
+              for (let attempt = 0; attempt < 180; attempt++) {
+                if (jobStatus === 'ready') break;
+                if (jobStatus === 'error') {
+                  throw new Error(startData.error || `Không thể nâng nét ${label}.`);
+                }
+                await new Promise((resolve) => window.setTimeout(resolve, 900));
+                const pollRes = await fetch(statusEndpoint, { cache: 'no-store' });
+                if (pollRes.status === 404) {
+                  // Fallback cleanly if routed to another worker without shared /tmp
+                  jobStatus = 'fallback';
+                  break;
+                }
+                if (!pollRes.ok) {
+                  throw new Error(await extractHttpErrorMessage(pollRes, label));
+                }
+                const pollData = (await pollRes.json()) as {
+                  status?: string;
+                  stage?: string;
+                  progress?: number;
+                  sizeBytes?: number | null;
+                  fileUrl?: string;
+                  error?: string;
+                };
+                jobStatus = pollData.status || jobStatus;
+                if (pollData.fileUrl) {
+                  finalFileUrl = pollData.fileUrl;
+                }
+                if (typeof pollData.sizeBytes === 'number') {
+                  finalSizeBytes = pollData.sizeBytes;
+                }
+                if (typeof pollData.progress === 'number') {
+                  setDownloadProgress(pollData.progress);
+                }
+                if (pollData.stage) {
+                  setNoticeMessage(
+                    `${pollData.stage}${typeof pollData.progress === 'number' ? ` (${pollData.progress}%)` : ''}`
+                  );
+                }
+                if (jobStatus === 'error') {
+                  throw new Error(pollData.error || `Không thể nâng nét ${label}.`);
+                }
+              }
+
+              if (jobStatus === 'ready') {
+                const resolvedFileUrl = resolveClientApiPath(finalFileUrl);
+                directDownloadUrl = resolvedFileUrl;
+                const CHUNK_SIZE = 8 * 1024 * 1024;
+                if (finalSizeBytes && finalSizeBytes > CHUNK_SIZE) {
+                  const chunks: BlobPart[] = [];
+                  let offset = 0;
+                  while (offset < finalSizeBytes) {
+                    const end = Math.min(finalSizeBytes - 1, offset + CHUNK_SIZE - 1);
+                    const chunkRes = await fetch(resolvedFileUrl, {
+                      headers: { Range: `bytes=${offset}-${end}` },
+                    });
+                    const chunkCt = chunkRes.headers.get('content-type') || '';
+                    if (!chunkRes.ok || chunkCt.includes('application/json')) {
+                      throw new Error(await extractHttpErrorMessage(chunkRes, label));
+                    }
+                    const buf = await chunkRes.arrayBuffer();
+                    if (buf.byteLength === 0) break;
+                    chunks.push(buf);
+                    offset += buf.byteLength;
+                    if (chunkRes.status === 200) {
+                      break;
+                    }
+                  }
+                  blob = new Blob(chunks, { type: 'video/mp4' });
+                } else {
+                  downloadResponse = await fetch(resolvedFileUrl);
+                }
+              } else if (jobStatus !== 'fallback') {
+                throw new Error(`Quá thời gian xử lý ${label}. Vui lòng thử lại.`);
+              }
+            }
+          }
+        }
+      }
+
+      if (!blob) {
+        if (!downloadResponse) {
+          downloadResponse = await fetch(resolvedUrl);
+        }
+
+        const contentType = downloadResponse.headers.get('content-type') || '';
+        if (!downloadResponse.ok || contentType.includes('application/json')) {
+          throw new Error(await extractHttpErrorMessage(downloadResponse, label));
+        }
+
+        blob = await downloadResponse.blob();
+      }
+      if (blob.size === 0) {
+        throw new Error(`Tệp ${label} tải về bị rỗng. Vui lòng thử lại.`);
+      }
+
+      if (activeBlobUrlRef.current) {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+      }
+      const blobUrl = URL.createObjectURL(blob);
+      activeBlobUrlRef.current = blobUrl;
+
+      setReadyDownload({
+        label,
+        filename: desiredFilename,
+        blobUrl,
+        directUrl: directDownloadUrl,
+        sizeBytes: blob.size,
+      });
+
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = desiredFilename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      window.setTimeout(() => {
+        if (link.parentNode) {
+          link.parentNode.removeChild(link);
+        }
+      }, 2500);
+
+      showNotice(
+        `Đã sẵn sàng (${formatFileSize(blob.size)}): ${desiredFilename}. Nếu máy chưa tự lưu, nhấn nút Lưu tệp bên dưới.`
+      );
+    } catch (error) {
+      const msg =
+        error instanceof Error
+          ? error.message
+          : `Không thể tải tệp ${label}. Vui lòng thử lại.`;
+      setDownloadError(msg);
+      setErrorMessage(msg);
+    } finally {
+      setDownloadProgress(null);
       setActiveDownloadLabel((curr) => (curr === label ? null : curr));
-    }, 1800);
+    }
   };
 
   const handleModeChange = (nextMode: DownloadMode) => {
@@ -297,6 +537,10 @@ export default function App() {
             video={resolvedVideo}
             onTriggerDownload={handleTriggerDownload}
             activeDownloadLabel={activeDownloadLabel}
+            downloadElapsedSec={downloadElapsedSec}
+            downloadProgress={downloadProgress}
+            downloadError={downloadError}
+            readyDownload={readyDownload}
           />
         ) : null}
 
@@ -304,6 +548,9 @@ export default function App() {
           <BatchQueuePanel
             items={batchItems}
             onTriggerDownload={handleTriggerDownload}
+            activeDownloadLabel={activeDownloadLabel}
+            downloadError={downloadError}
+            readyDownload={readyDownload}
             onSelectForPreview={(item) => {
               if (item.video) {
                 setResolvedVideo(item.video);

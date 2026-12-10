@@ -8,6 +8,8 @@ import {
   formatDuration,
   formatCompactNumber,
   buildDownloadFilename,
+  extractFilenameFromDownloadUrl,
+  resolveClientApiPath,
   upsertHistoryEntry,
   filterHistoryEntries,
 } from './tiktokUrl';
@@ -121,3 +123,19 @@ test('history helpers deduplicate by videoId and filter by query', () => {
   assert.equal(filterHistoryEntries(updated, 'phở').length, 1);
   assert.equal(filterHistoryEntries(updated, 'creator_a').length, 1);
 });
+
+test('resolveClientApiPath and extractFilenameFromDownloadUrl handle proxy paths safely', () => {
+  assert.equal(
+    resolveClientApiPath('./api/download?u=abc', '/proxy/tiktok-downloader'),
+    '/proxy/tiktok-downloader/api/download?u=abc'
+  );
+  assert.equal(
+    resolveClientApiPath('./api/download?u=abc', '/proxy/tiktok-downloader/ui'),
+    './api/download?u=abc'
+  );
+  assert.equal(
+    extractFilenameFromDownloadUrl('./api/download?u=abc&f=tikclean_tiktok_1_audio.mp3'),
+    'tikclean_tiktok_1_audio.mp3'
+  );
+});
+
