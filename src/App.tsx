@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { BatchQueuePanel } from './components/BatchQueuePanel';
 import { FeaturesShowcase } from './components/FeaturesShowcase';
@@ -709,12 +710,40 @@ export default function App() {
     });
   };
 
+  // Global Ctrl+K / '/' shortcut to focus URL workspace
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setMode('single');
+        document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
+        window.setTimeout(() => inputRef.current?.focus(), 120);
+      } else if (e.key === '/' && !isTyping) {
+        e.preventDefault();
+        setMode('single');
+        document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
+        window.setTimeout(() => inputRef.current?.focus(), 120);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
-    <div id="top" className="min-h-screen flex flex-col bg-[#0b0f19] text-slate-100 selection:bg-rose-500/30 selection:text-white relative pb-20 md:pb-0">
+    <MotionConfig reducedMotion="user">
+    <div id="top" className="min-h-screen flex flex-col bg-[#06070a] text-[#f5f7fa] selection:bg-[#ff2e54]/30 selection:text-white relative pb-20 md:pb-0 overflow-x-clip">
       <OfflineIndicator />
-      {/* Ambient background glow */}
+      {/* Studio Grid & Subtle Top Spotlight */}
+      <div className="fixed inset-0 pointer-events-none studio-grid-bg -z-20" aria-hidden="true" />
       <div
-        className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(244,63,94,0.12),rgba(11,15,25,0))] -z-10"
+        className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,rgba(255,46,84,0.11),transparent_70%),radial-gradient(ellipse_45%_35%_at_80%_15%,rgba(0,229,195,0.05),transparent_70%)] -z-10"
         aria-hidden="true"
       />
 
@@ -764,25 +793,25 @@ export default function App() {
             aria-label="Đang tải dữ liệu video"
             className="mx-auto max-w-6xl px-4 pb-10 sm:px-6"
           >
-            <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-black/40">
+            <div className="mx-auto max-w-5xl studio-surface rounded-[28px] p-6 sm:p-8">
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
                 <div className="lg:col-span-5 flex justify-center">
-                  <div className="w-full max-w-[300px] aspect-[9/16] rounded-2xl border border-white/10 bg-slate-950/80 animate-pulse shadow-xl" />
+                  <div className="w-full max-w-[300px] aspect-[9/16] rounded-2xl border border-white/[0.08] bg-[#07090d] animate-pulse" />
                 </div>
                 <div className="lg:col-span-7 space-y-4">
                   <div className="flex items-center gap-3">
-                    <div className="h-11 w-11 rounded-full bg-slate-800/60 animate-pulse" />
+                    <div className="h-11 w-11 rounded-full bg-white/[0.06] animate-pulse" />
                     <div className="space-y-2 flex-1">
-                      <div className="h-4 w-40 rounded bg-slate-800/60 animate-pulse" />
-                      <div className="h-3 w-24 rounded bg-slate-800/60 animate-pulse" />
+                      <div className="h-4 w-40 rounded bg-white/[0.06] animate-pulse" />
+                      <div className="h-3 w-24 rounded bg-white/[0.06] animate-pulse" />
                     </div>
                   </div>
-                  <div className="h-5 w-4/5 rounded bg-slate-800/60 animate-pulse" />
-                  <div className="h-4 w-3/5 rounded bg-slate-800/60 animate-pulse" />
+                  <div className="h-5 w-4/5 rounded bg-white/[0.06] animate-pulse" />
+                  <div className="h-4 w-3/5 rounded bg-white/[0.06] animate-pulse" />
                   <div className="pt-4 space-y-3">
-                    <div className="h-14 w-full rounded-2xl bg-slate-800/60 animate-pulse" />
-                    <div className="h-12 w-full rounded-2xl bg-slate-800/60 animate-pulse" />
-                    <div className="h-11 w-full rounded-xl bg-slate-800/60 animate-pulse" />
+                    <div className="h-14 w-full rounded-2xl bg-white/[0.06] animate-pulse" />
+                    <div className="h-12 w-full rounded-2xl bg-white/[0.06] animate-pulse" />
+                    <div className="h-11 w-full rounded-xl bg-white/[0.06] animate-pulse" />
                   </div>
                 </div>
               </div>
@@ -870,5 +899,6 @@ export default function App() {
         }}
       />
     </div>
+    </MotionConfig>
   );
 }

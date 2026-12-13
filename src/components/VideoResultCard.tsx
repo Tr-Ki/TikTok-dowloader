@@ -236,7 +236,7 @@ export function VideoResultCard({
       aria-label="Kết quả trích xuất video"
       className="mx-auto max-w-6xl px-4 pb-10 sm:px-6"
     >
-      <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 sm:p-8 shadow-2xl shadow-black/40">
+      <div className="mx-auto max-w-5xl studio-surface rounded-[28px] p-5 sm:p-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           {/* Left column: Interactive 9:16 video player or photo slideshow */}
           <div className="lg:col-span-5 flex flex-col items-center">

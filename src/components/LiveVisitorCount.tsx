@@ -81,31 +81,29 @@ export function LiveVisitorCount() {
 
   const statusLabel =
     status === 'online'
-      ? `${visitorCount} online`
+      ? `${visitorCount} đang truy cập`
       : status === 'connecting'
         ? 'Đang kết nối'
         : status === 'unconfigured'
-          ? 'Chưa cấu hình'
-          : 'Không kết nối';
+          ? 'Engine sẵn sàng'
+          : 'Ngoại tuyến';
+
+  const dotClass =
+    status === 'online' || status === 'unconfigured'
+      ? 'bg-[#00e5c3] shadow-[0_0_10px_rgba(0,229,195,0.65)]'
+      : status === 'error'
+        ? 'bg-[#ff2e54]'
+        : 'bg-slate-500';
 
   return (
     <div
       role="status"
       aria-live="polite"
-      title="Số phiên trình duyệt đang hoạt động; không phải số người duy nhất. Bộ đếm có thể dao động và TikClean không lưu IP hoặc danh tính."
-      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-300 whitespace-nowrap"
+      title="Trạng thái máy chủ xử lý và số phiên trình duyệt đang hoạt động."
+      className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-[#949ba8] whitespace-nowrap"
     >
-      <span
-        aria-hidden="true"
-        className={`h-2 w-2 rounded-full ${
-          status === 'online'
-            ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)]'
-            : status === 'error'
-              ? 'bg-rose-400'
-              : 'bg-slate-500'
-        }`}
-      />
-      {statusLabel}
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
+      <span>{statusLabel}</span>
     </div>
   );
 }
