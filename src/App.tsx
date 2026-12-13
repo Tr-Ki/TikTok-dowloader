@@ -738,14 +738,16 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div id="top" className="min-h-screen flex flex-col bg-[#06070a] text-[#f5f7fa] selection:bg-[#ff2e54]/30 selection:text-white relative pb-20 md:pb-0 overflow-x-clip">
+    <div id="top" className="min-h-screen flex flex-col bg-gradient-to-b from-[#111936] via-[#0e1428] to-[#0b1020] text-[#f5f7fa] selection:bg-[#ff2e54]/30 selection:text-white relative pb-20 md:pb-0 overflow-x-clip">
       <OfflineIndicator />
-      {/* Studio Grid & Subtle Top Spotlight */}
+      {/* Luminous Aurora Mesh Orbs + Studio Grid */}
       <div className="fixed inset-0 pointer-events-none studio-grid-bg -z-20" aria-hidden="true" />
-      <div
-        className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,rgba(255,46,84,0.11),transparent_70%),radial-gradient(ellipse_45%_35%_at_80%_15%,rgba(0,229,195,0.05),transparent_70%)] -z-10"
-        aria-hidden="true"
-      />
+      <div className="fixed inset-0 pointer-events-none studio-dots-bg -z-20" aria-hidden="true" />
+      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10" aria-hidden="true">
+        <div className="animate-aurora-slow absolute -top-32 left-1/2 -translate-x-[70%] h-[520px] w-[780px] rounded-full bg-[radial-gradient(circle,rgba(255,46,84,0.34)_0%,rgba(255,46,84,0.1)_45%,transparent_72%)] blur-3xl" />
+        <div className="animate-aurora-slower absolute -top-20 left-1/2 translate-x-[0%] h-[480px] w-[720px] rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.34)_0%,rgba(139,92,246,0.14)_45%,transparent_72%)] blur-3xl" />
+        <div className="animate-aurora-slow absolute top-[240px] left-1/2 -translate-x-1/2 h-[380px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(0,229,195,0.22)_0%,transparent_70%)] blur-3xl" />
+      </div>
 
       <Header
         historyCount={history.length}

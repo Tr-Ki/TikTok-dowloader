@@ -14,7 +14,7 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    background-color: #06070a;
+    background-color: #0e1428;
     color: #f5f7fa;
   }
 
@@ -25,28 +25,36 @@
   }
 }
 
-/* Studio grid & specular surfaces */
+/* Luminous Midnight Aurora & Studio Grid */
 .studio-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 35%, transparent 100%);
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 10%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 10%, #000 35%, transparent 100%);
+}
+
+.studio-dots-bg {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, #000 20%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, #000 20%, transparent 100%);
 }
 
 .studio-surface {
-  background: linear-gradient(180deg, rgba(19, 22, 31, 0.9) 0%, rgba(11, 13, 19, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: linear-gradient(180deg, rgba(22, 26, 44, 0.88) 0%, rgba(13, 16, 29, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 24px 64px -16px rgba(0, 0, 0, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 28px 72px -16px rgba(0, 0, 0, 0.72),
+    0 0 60px -20px rgba(255, 46, 84, 0.18);
 }
 
 .studio-surface-subtle {
-  background: rgba(14, 17, 24, 0.74);
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: linear-gradient(180deg, rgba(20, 24, 40, 0.72) 0%, rgba(13, 16, 28, 0.82) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
 }
 
 /* GPU-accelerated cursor spotlight (driven by --mouse-x / --mouse-y) */
@@ -60,10 +68,11 @@
   inset: 0;
   border-radius: inherit;
   background: radial-gradient(
-    420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(255, 46, 84, 0.09),
-    rgba(0, 229, 195, 0.04) 40%,
-    transparent 70%
+    440px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(255, 46, 84, 0.13),
+    rgba(99, 102, 241, 0.08) 38%,
+    rgba(0, 229, 195, 0.05) 60%,
+    transparent 75%
   );
   opacity: 0;
   transition: opacity 280ms ease;
@@ -75,7 +84,7 @@
   opacity: 1;
 }
 
-.spotlight-card > * {
+.spotlight-card > :not([aria-hidden="true"]) {
   position: relative;
   z-index: 1;
 }
@@ -89,14 +98,32 @@
   height: 20px;
   padding: 0 5px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
-  color: #8a92a1;
+  color: #a3abb9;
   line-height: 1;
+}
+
+@keyframes aurora-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.05);
+  }
+}
+
+.animate-aurora-slow {
+  animation: aurora-float 14s ease-in-out infinite;
+}
+
+.animate-aurora-slower {
+  animation: aurora-float 18s ease-in-out infinite reverse;
 }
 
 /* Custom subtle scrollbars */
@@ -106,21 +133,26 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #06070a;
+  background: #090b16;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .spotlight-card::before,
+  .animate-aurora-slow,
+  .animate-aurora-slower {
+    animation: none;
   }
   .spotlight-card::before {
     display: none;

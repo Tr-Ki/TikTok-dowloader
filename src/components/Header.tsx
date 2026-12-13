@@ -14,7 +14,7 @@ export function Header({
   onQuickPasteFocus,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#06070a]/80 backdrop-blur-2xl">
+    <header className="sticky top-0 z-30 border-b border-white/[0.1] bg-[#0f162e]/75 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <a
           href="#top"

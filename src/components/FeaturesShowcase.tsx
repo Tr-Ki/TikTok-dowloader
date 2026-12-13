@@ -272,12 +272,27 @@ export function FeaturesShowcase({
               onMouseMove={handleCardSpotlight}
               className={`${
                 activeCategory === 'all' ? feature.spanClass : 'lg:col-span-6'
-              } spotlight-card group rounded-3xl p-6 sm:p-7 transition-colors ${
+              } spotlight-card group relative overflow-hidden rounded-3xl p-6 sm:p-7 transition-all hover:-translate-y-0.5 ${
                 feature.featured
-                  ? 'studio-surface border-[#ff2e54]/20'
-                  : 'studio-surface-subtle hover:border-white/[0.14]'
+                  ? 'studio-surface border-[#ff2e54]/30 shadow-[0_20px_50px_-20px_rgba(255,46,84,0.28)]'
+                  : feature.category === 'creator'
+                    ? 'studio-surface-subtle hover:border-indigo-400/35'
+                    : feature.category === 'mobile'
+                      ? 'studio-surface-subtle hover:border-[#00e5c3]/35'
+                      : 'studio-surface-subtle hover:border-[#ff2e54]/30'
               }`}
             >
+              {/* Subtle ambient corner glow per category */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full blur-2xl opacity-45 transition-opacity group-hover:opacity-80 ${
+                  feature.category === 'studio'
+                    ? 'bg-[#ff2e54]/20'
+                    : feature.category === 'creator'
+                      ? 'bg-indigo-500/20'
+                      : 'bg-[#00e5c3]/20'
+                }`}
+              />
               <div className="flex items-center justify-between gap-3">
                 <div className="inline-flex items-center gap-2.5">
                   <span

@@ -1,4 +1,4 @@
-import { ArrowRight, ClipboardPaste, Layers, Link2, Loader2, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Camera, ClipboardPaste, Film, Layers, Link2, Loader2, Music, Scissors, Sparkles, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { FormEvent, MouseEvent, RefObject } from 'react';
 import type { DownloadMode } from '../types/tiktok';
@@ -58,35 +58,84 @@ export function UrlWorkspace({
     <section
       id="workspace"
       aria-label="Khu vực nhập liên kết TikTok"
-      className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 sm:pt-20 sm:pb-14"
+      className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 sm:pt-18 sm:pb-14"
     >
+      {/* Floating Decorative Studio Chips (Desktop) */}
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0, x: -18 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, delay: 0.15 }}
+        className="hidden xl:flex flex-col gap-3 absolute left-4 top-10 pointer-events-none select-none"
+      >
+        <div className="inline-flex items-center gap-2 rounded-2xl border border-[#ff2e54]/25 bg-[#14182b]/85 backdrop-blur-xl px-3.5 py-2 text-xs font-medium text-[#e6e9f0] shadow-[0_12px_32px_rgba(0,0,0,0.4)] -rotate-3">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#ff2e54]/15 text-[#ff4d6d]">
+            <Film className="h-3.5 w-3.5" />
+          </span>
+          <span>1080p H.264 Clean</span>
+        </div>
+        <div className="inline-flex items-center gap-2 rounded-2xl border border-indigo-400/25 bg-[#14182b]/85 backdrop-blur-xl px-3.5 py-2 text-xs font-medium text-[#e6e9f0] shadow-[0_12px_32px_rgba(0,0,0,0.4)] rotate-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300">
+            <Scissors className="h-3.5 w-3.5" />
+          </span>
+          <span>Trim &amp; GIF 12fps</span>
+        </div>
+      </motion.div>
+
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0, x: 18 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, delay: 0.2 }}
+        className="hidden xl:flex flex-col gap-3 absolute right-4 top-10 pointer-events-none select-none"
+      >
+        <div className="inline-flex items-center gap-2 rounded-2xl border border-[#00e5c3]/25 bg-[#14182b]/85 backdrop-blur-xl px-3.5 py-2 text-xs font-medium text-[#e6e9f0] shadow-[0_12px_32px_rgba(0,0,0,0.4)] rotate-3">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#00e5c3]/15 text-[#00e5c3]">
+            <Music className="h-3.5 w-3.5" />
+          </span>
+          <span>MP3 192kbps</span>
+        </div>
+        <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/25 bg-[#14182b]/85 backdrop-blur-xl px-3.5 py-2 text-xs font-medium text-[#e6e9f0] shadow-[0_12px_32px_rgba(0,0,0,0.4)] -rotate-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-400/15 text-amber-300">
+            <Camera className="h-3.5 w-3.5" />
+          </span>
+          <span>Frame PNG 0.1s</span>
+        </div>
+      </motion.div>
+
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="mx-auto max-w-3xl text-center"
       >
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 py-1 text-xs font-medium text-[#949ba8] mb-6">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#00e5c3] shadow-[0_0_8px_rgba(0,229,195,0.65)]" aria-hidden="true" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.05] backdrop-blur-md px-3.5 py-1 text-xs font-medium text-[#c8cdd6] mb-6 shadow-[0_4px_20px_rgba(0,0,0,0.25)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#00e5c3] shadow-[0_0_8px_rgba(0,229,195,0.85)]" aria-hidden="true" />
           <span>Không logo · Chuẩn H.264 tương thích Windows · Tách MP3 &amp; Slideshow</span>
         </div>
 
-        <h1 className="font-display text-4xl font-bold tracking-[-0.035em] text-[#f5f7fa] sm:text-6xl lg:text-[64px] text-balance leading-[1.04]">
-          Tải video TikTok nguyên bản, sạch logo trong một chạm.
+        <h1 className="font-display text-4xl font-bold tracking-[-0.035em] text-[#f5f7fa] sm:text-6xl lg:text-[62px] text-balance leading-[1.06]">
+          Tải video TikTok nguyên bản,{' '}
+          <span className="bg-gradient-to-r from-[#ff4d6d] via-[#ff8fa3] to-[#00e5c3] bg-clip-text text-transparent">
+            sạch logo trong một chạm.
+          </span>
         </h1>
 
-        <p className="mt-5 text-sm text-[#949ba8] sm:text-[17px] leading-relaxed max-w-xl mx-auto">
+        <p className="mt-5 text-sm text-[#a6aebd] sm:text-[17px] leading-relaxed max-w-xl mx-auto">
           Trích xuất MP4 độ phân giải gốc, chuyển đổi H.264 mượt mà trên mọi thiết bị, cắt clip, tải trọn bộ ảnh Slideshow và tách nhạc MP3 ngay trên trình duyệt.
         </p>
       </motion.div>
 
-      {/* Studio Command Surface */}
+      {/* Luminous Gradient-Rimmed Studio Command Surface */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto mt-10 max-w-3xl rounded-[29px] p-[1px] bg-gradient-to-br from-[#ff2e54]/45 via-indigo-400/25 to-[#00e5c3]/40 shadow-[0_24px_80px_-20px_rgba(255,46,84,0.28),0_20px_60px_-20px_rgba(99,102,241,0.24)]"
+      >
+      <div
         onMouseMove={handleSpotlightMove}
-        className="mx-auto mt-10 max-w-3xl studio-surface spotlight-card rounded-[28px] p-4 sm:p-6"
+        className="studio-surface spotlight-card rounded-[28px] p-4 sm:p-6 border-0"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
           <div
@@ -333,6 +382,7 @@ export function UrlWorkspace({
             </motion.form>
           )}
         </AnimatePresence>
+      </div>
       </motion.div>
     </section>
   );
