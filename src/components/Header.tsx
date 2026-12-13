@@ -1,15 +1,18 @@
 import { ClipboardPaste } from 'lucide-react';
 import type { DownloadMode } from '../types/tiktok';
+import type { PresenceActivity } from '../utils/presenceMetrics';
 import { LiveVisitorCount } from './LiveVisitorCount';
 
 interface HeaderProps {
   historyCount: number;
+  liveActivity?: PresenceActivity;
   onSelectMode: (mode: DownloadMode) => void;
   onQuickPasteFocus: () => void;
 }
 
 export function Header({
   historyCount,
+  liveActivity = 'browsing',
   onSelectMode,
   onQuickPasteFocus,
 }: HeaderProps) {
@@ -83,7 +86,7 @@ export function Header({
         </nav>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <LiveVisitorCount />
+          <LiveVisitorCount activity={liveActivity} />
           <button
             type="button"
             onClick={onQuickPasteFocus}

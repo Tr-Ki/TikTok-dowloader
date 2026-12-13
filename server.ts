@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -15,11 +16,17 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
 async function startLocalServer() {
   const app = createApiApp();
+  const httpServer = http.createServer(app);
+  const hmrDisabled = process.env.DISABLE_HMR === 'true';
 
   if (!IS_PRODUCTION) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: hmrDisabled ? false : { server: httpServer },
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
 
@@ -47,7 +54,11 @@ async function startLocalServer() {
       // Fallback: if dist is missing in production container, use Vite middleware so it never 404s
       const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({
-        server: { middlewareMode: true },
+        server: {
+          middlewareMode: true,
+          hmr: false,
+          ws: { server: httpServer },
+        },
         appType: 'spa',
       });
 
@@ -62,7 +73,7 @@ async function startLocalServer() {
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`TikClean server listening on http://0.0.0.0:${PORT}`);
   });
 }

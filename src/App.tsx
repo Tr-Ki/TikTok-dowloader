@@ -751,6 +751,15 @@ export default function App() {
 
       <Header
         historyCount={history.length}
+        liveActivity={
+          isLoading || activeDownloadLabel
+            ? 'processing'
+            : mode === 'batch'
+              ? 'batch'
+              : resolvedVideo
+                ? 'studio'
+                : 'browsing'
+        }
         onSelectMode={handleModeChange}
         onQuickPasteFocus={handleQuickPasteFocus}
       />
