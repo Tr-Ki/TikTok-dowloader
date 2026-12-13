@@ -30,8 +30,8 @@ export default defineConfig(() => {
           scope: './',
           display: 'standalone',
           orientation: 'portrait-primary',
-          theme_color: '#0b0f19',
-          background_color: '#0b0f19',
+          theme_color: '#0e1428',
+          background_color: '#0e1428',
           lang: 'vi',
           icons: [
             {
@@ -64,6 +64,9 @@ export default defineConfig(() => {
           },
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           navigateFallbackDenylist: [/^\/api\//, /^\/ui\/api\//, /^\/health/, /^\/v1\//],
           runtimeCaching: [
