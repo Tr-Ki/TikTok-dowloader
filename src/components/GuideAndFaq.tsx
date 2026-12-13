@@ -37,7 +37,7 @@ const FAQS = [
   },
   {
     q: 'Có thể tải bài đăng dạng trượt ảnh (TikTok Slideshow) và nhạc nền không?',
-    a: 'Có. Với bài đăng dạng ảnh, TikClean hiển thị trình xem từng ảnh và cho phép tải từng ảnh JPG gốc cùng tệp âm thanh MP3 đi kèm.',
+    a: 'Có. Với bài đăng dạng ảnh, TikClean cho phép xem từng ảnh, tải lẻ từng ảnh JPG gốc, tải 1 chạm toàn bộ ảnh dạng tệp .ZIP ngay trên trình duyệt, hoặc ghép tất cả ảnh cùng nhạc nền gốc thành video MP4 Full HD 1080p.',
   },
   {
     q: 'Độ phân giải video tải xuống tối đa là bao nhiêu?',
@@ -57,7 +57,7 @@ export function GuideAndFaq() {
       <section
         id="guide"
         aria-label="Hướng dẫn sử dụng và câu hỏi thường gặp"
-        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 border-t border-white/5"
+        className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 border-t border-white/5"
       >
         <div className="mx-auto max-w-5xl">
           <div className="max-w-2xl">

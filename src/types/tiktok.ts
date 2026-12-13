@@ -19,6 +19,8 @@ export interface TikTokStats {
 export type VideoCodec = 'h264' | 'hevc' | 'unknown';
 
 export type ResolutionOptionId =
+  | 'uhd_2160p'
+  | 'uhd_1440p'
   | 'hd_1080p_h264'
   | 'hd_1080p_native'
   | 'hd_720p'
@@ -44,6 +46,24 @@ export interface VideoDimensions {
   height: number;
 }
 
+export type StudioFormat = 'mp4' | 'gif' | 'mp3';
+export type StudioAspectRatio = 'original' | '16:9' | '1:1';
+
+export interface StudioProcessOptions {
+  format: StudioFormat;
+  targetRes?: 720 | 1080 | 1440 | 2160;
+  startSec?: number;
+  endSec?: number;
+  mute?: boolean;
+  aspect?: StudioAspectRatio;
+}
+
+export interface TranscriptResult {
+  transcript: string;
+  srt: string;
+  hookSummary: string;
+}
+
 export interface ResolvedVideo {
   id: string;
   sourceUrl: string;
@@ -52,6 +72,10 @@ export interface ResolvedVideo {
   duration: number;
   createdAt: number;
   isSlideshow: boolean;
+  ffmpegAvailable?: boolean;
+  bestSourceEncodedUrl?: string | null;
+  audioEncodedUrl?: string | null;
+  slideEncodedUrls?: string[];
   coverUrl: string;
   author: TikTokAuthor;
   stats: TikTokStats;
@@ -123,6 +147,8 @@ export interface HistoryEntry {
   savedAt: number;
   hdSize: number | null;
   sdSize: number | null;
+  folder?: string;
+  stats?: TikTokStats;
 }
 
 export interface ReadyDownloadInfo {

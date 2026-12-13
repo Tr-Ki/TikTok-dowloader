@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { BatchQueuePanel } from './components/BatchQueuePanel';
+import { FeaturesShowcase } from './components/FeaturesShowcase';
 import { GuideAndFaq } from './components/GuideAndFaq';
 import { Header } from './components/Header';
 import { HistoryPanel } from './components/HistoryPanel';
+import { MobileBottomBar } from './components/MobileBottomBar';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { UrlWorkspace } from './components/UrlWorkspace';
 import { VideoResultCard } from './components/VideoResultCard';
 import type {
@@ -11,12 +14,16 @@ import type {
   HistoryEntry,
   ReadyDownloadInfo,
   ResolvedVideo,
+  StudioProcessOptions,
 } from './types/tiktok';
+import { extractShareTargetUrl } from './utils/creatorKit';
 import {
+  buildDownloadFilename,
   extractFilenameFromDownloadUrl,
   formatFileSize,
   parseBatchInput,
   resolveClientApiPath,
+  SAMPLE_TIKTOK_LINKS,
   upsertHistoryEntry,
   validateTikTokUrl,
 } from './utils/tiktokUrl';
@@ -92,20 +99,33 @@ export default function App() {
   };
 
   const recordHistory = (video: ResolvedVideo) => {
-    const entry: HistoryEntry = {
-      id: `${video.id}_${Date.now()}`,
-      videoId: video.id,
-      sourceUrl: video.sourceUrl,
-      title: video.title,
-      authorHandle: video.author.uniqueId,
-      authorNickname: video.author.nickname,
-      duration: video.duration,
-      isSlideshow: video.isSlideshow,
-      savedAt: Date.now(),
-      hdSize: video.sizes.hd,
-      sdSize: video.sizes.sd,
-    };
-    setHistory((prev) => upsertHistoryEntry(prev, entry));
+    setHistory((prev) => {
+      const existing = prev.find((item) => item.videoId === video.id);
+      const entry: HistoryEntry = {
+        id: `${video.id}_${Date.now()}`,
+        videoId: video.id,
+        sourceUrl: video.sourceUrl,
+        title: video.title,
+        authorHandle: video.author.uniqueId,
+        authorNickname: video.author.nickname,
+        duration: video.duration,
+        isSlideshow: video.isSlideshow,
+        savedAt: Date.now(),
+        hdSize: video.sizes.hd,
+        sdSize: video.sizes.sd,
+        folder: existing?.folder || 'Chưa phân loại',
+        stats: video.stats,
+      };
+      return upsertHistoryEntry(prev, entry);
+    });
+  };
+
+  const handleUpdateHistoryFolder = (videoId: string, folder: string) => {
+    setHistory((prev) =>
+      prev.map((item) =>
+        item.videoId === videoId ? { ...item, folder } : item
+      )
+    );
   };
 
   const resolveSingleLink = async (rawInput: string): Promise<ResolvedVideo> => {
@@ -158,6 +178,21 @@ export default function App() {
       setIsLoading(false);
     }
   };
+
+  // Auto-resolve TikTok link shared via PWA Web Share Target (?url=&text=&title=)
+  const shareHandledRef = useRef(false);
+  useEffect(() => {
+    if (shareHandledRef.current) return;
+    shareHandledRef.current = true;
+    const sharedUrl = extractShareTargetUrl(window.location.search);
+    if (sharedUrl) {
+      setSingleUrl(sharedUrl);
+      const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+      window.history.replaceState({}, '', cleanUrl);
+      void handleSubmitSingle(sharedUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSubmitBatch = async () => {
     const parsed = parseBatchInput(batchText, 5);
@@ -460,8 +495,223 @@ export default function App() {
     setErrorMessage(null);
   };
 
+  const runAsyncMediaJob = async (params: {
+    startEndpoint: string;
+    payload: Record<string, unknown>;
+    label: string;
+    filename: string;
+    mimeType: string;
+  }) => {
+    const { startEndpoint, payload, label, filename, mimeType } = params;
+    setActiveDownloadLabel(label);
+    setDownloadProgress(2);
+    setDownloadError(null);
+    setNoticeMessage(`Đang khởi tạo tác vụ ${label}...`);
+
+    try {
+      const startRes = await fetch(resolveApiUrl(startEndpoint), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!startRes.ok) {
+        throw new Error(await extractHttpErrorMessage(startRes, label));
+      }
+      const startData = (await startRes.json()) as {
+        jobId?: string;
+        status?: string;
+        stage?: string;
+        progress?: number;
+        sizeBytes?: number | null;
+        statusUrl?: string;
+        fileUrl?: string;
+        error?: string;
+      };
+      if (!startData.jobId) {
+        throw new Error(`Máy chủ không trả về mã tác vụ cho ${label}.`);
+      }
+
+      const statusEndpoint = resolveApiUrl(
+        startData.statusUrl || `./api/transcode/status/${startData.jobId}`
+      );
+      let finalFileUrl = startData.fileUrl || `./api/transcode/file/${startData.jobId}`;
+      let finalSizeBytes: number | null = startData.sizeBytes ?? null;
+      let jobStatus = startData.status || 'queued';
+      if (typeof startData.progress === 'number') {
+        setDownloadProgress(startData.progress);
+      }
+
+      for (let attempt = 0; attempt < 180; attempt++) {
+        if (jobStatus === 'ready') break;
+        if (jobStatus === 'error') {
+          throw new Error(startData.error || `Không thể xử lý ${label}.`);
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 900));
+        const pollRes = await fetch(statusEndpoint, { cache: 'no-store' });
+        if (!pollRes.ok) {
+          throw new Error(await extractHttpErrorMessage(pollRes, label));
+        }
+        const pollData = (await pollRes.json()) as {
+          status?: string;
+          stage?: string;
+          progress?: number;
+          sizeBytes?: number | null;
+          fileUrl?: string;
+          error?: string;
+        };
+        jobStatus = pollData.status || jobStatus;
+        if (pollData.fileUrl) finalFileUrl = pollData.fileUrl;
+        if (typeof pollData.sizeBytes === 'number') finalSizeBytes = pollData.sizeBytes;
+        if (typeof pollData.progress === 'number') setDownloadProgress(pollData.progress);
+        if (pollData.stage) {
+          setNoticeMessage(
+            `${pollData.stage}${typeof pollData.progress === 'number' ? ` (${pollData.progress}%)` : ''}`
+          );
+        }
+        if (jobStatus === 'error') {
+          throw new Error(pollData.error || `Không thể xử lý ${label}.`);
+        }
+      }
+
+      if (jobStatus !== 'ready') {
+        throw new Error(`Quá thời gian xử lý ${label}. Vui lòng thử lại.`);
+      }
+
+      const resolvedFileUrl = resolveApiUrl(finalFileUrl);
+      const CHUNK_SIZE = 8 * 1024 * 1024;
+      let blob: Blob;
+      if (finalSizeBytes && finalSizeBytes > CHUNK_SIZE) {
+        const chunks: BlobPart[] = [];
+        let offset = 0;
+        while (offset < finalSizeBytes) {
+          const end = Math.min(finalSizeBytes - 1, offset + CHUNK_SIZE - 1);
+          const chunkRes = await fetch(resolvedFileUrl, {
+            headers: { Range: `bytes=${offset}-${end}` },
+          });
+          const chunkCt = chunkRes.headers.get('content-type') || '';
+          if (!chunkRes.ok || chunkCt.includes('application/json')) {
+            throw new Error(await extractHttpErrorMessage(chunkRes, label));
+          }
+          const buf = await chunkRes.arrayBuffer();
+          if (buf.byteLength === 0) break;
+          chunks.push(buf);
+          offset += buf.byteLength;
+          if (chunkRes.status === 200) break;
+        }
+        blob = new Blob(chunks, { type: mimeType });
+      } else {
+        const fileRes = await fetch(resolvedFileUrl);
+        const ct = fileRes.headers.get('content-type') || '';
+        if (!fileRes.ok || ct.includes('application/json')) {
+          throw new Error(await extractHttpErrorMessage(fileRes, label));
+        }
+        blob = await fileRes.blob();
+      }
+
+      if (blob.size === 0) {
+        throw new Error(`Tệp ${label} đầu ra bị rỗng.`);
+      }
+
+      if (activeBlobUrlRef.current) {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+      }
+      const blobUrl = URL.createObjectURL(blob);
+      activeBlobUrlRef.current = blobUrl;
+
+      setReadyDownload({
+        label,
+        filename,
+        blobUrl,
+        directUrl: resolvedFileUrl,
+        sizeBytes: blob.size,
+      });
+
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      window.setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+      }, 2500);
+
+      showNotice(
+        `Đã sẵn sàng (${formatFileSize(blob.size)}): ${filename}. Nếu máy chưa tự lưu, nhấn nút Lưu tệp bên dưới.`
+      );
+    } catch (error) {
+      const msg =
+        error instanceof Error ? error.message : `Không thể xử lý ${label}.`;
+      setDownloadError(msg);
+      setErrorMessage(msg);
+    } finally {
+      setDownloadProgress(null);
+      setActiveDownloadLabel((curr) => (curr === label ? null : curr));
+    }
+  };
+
+  const handleStartStudioJob = (
+    options: StudioProcessOptions,
+    label: string,
+    filename: string
+  ) => {
+    if (!resolvedVideo?.bestSourceEncodedUrl) {
+      setDownloadError('Không tìm thấy luồng video nguồn để xử lý Studio.');
+      return;
+    }
+    const mimeType =
+      options.format === 'gif'
+        ? 'image/gif'
+        : options.format === 'mp3'
+          ? 'audio/mpeg'
+          : 'video/mp4';
+
+    void runAsyncMediaJob({
+      startEndpoint: './api/transcode/start',
+      payload: {
+        u: resolvedVideo.bestSourceEncodedUrl,
+        res: options.targetRes || 1080,
+        f: filename,
+        format: options.format,
+        start: options.startSec,
+        end: options.endSec,
+        mute: options.mute,
+        aspect: options.aspect,
+      },
+      label,
+      filename,
+      mimeType,
+    });
+  };
+
+  const handleStartSlideshowJob = (secondsPerSlide: number) => {
+    if (!resolvedVideo?.slideEncodedUrls?.length) {
+      setDownloadError('Không tìm thấy danh sách ảnh Slideshow để ghép video.');
+      return;
+    }
+    const filename = buildDownloadFilename(
+      resolvedVideo.author.uniqueId,
+      resolvedVideo.id,
+      'slideshow-1080p',
+      'mp4'
+    );
+    void runAsyncMediaJob({
+      startEndpoint: './api/slideshow/start',
+      payload: {
+        slides: resolvedVideo.slideEncodedUrls,
+        audio: resolvedVideo.audioEncodedUrl || undefined,
+        secondsPerSlide,
+        f: filename,
+      },
+      label: 'Video Slideshow MP4',
+      filename,
+      mimeType: 'video/mp4',
+    });
+  };
+
   return (
-    <div id="top" className="min-h-screen flex flex-col bg-[#0b0f19] text-slate-100 selection:bg-rose-500/30 selection:text-white relative">
+    <div id="top" className="min-h-screen flex flex-col bg-[#0b0f19] text-slate-100 selection:bg-rose-500/30 selection:text-white relative pb-20 md:pb-0">
+      <OfflineIndicator />
       {/* Ambient background glow */}
       <div
         className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(244,63,94,0.12),rgba(11,15,25,0))] -z-10"
@@ -543,7 +793,10 @@ export default function App() {
         {!isLoading && mode === 'single' && resolvedVideo ? (
           <VideoResultCard
             video={resolvedVideo}
+            resolveApiUrl={resolveApiUrl}
             onTriggerDownload={handleTriggerDownload}
+            onStartStudioJob={handleStartStudioJob}
+            onStartSlideshowJob={handleStartSlideshowJob}
             activeDownloadLabel={activeDownloadLabel}
             downloadElapsedSec={downloadElapsedSec}
             downloadProgress={downloadProgress}
@@ -569,6 +822,22 @@ export default function App() {
           />
         ) : null}
 
+        <FeaturesShowcase
+          onTrySampleVideo={() => {
+            const sample = SAMPLE_TIKTOK_LINKS[0]?.url;
+            if (!sample) return;
+            setMode('single');
+            setSingleUrl(sample);
+            document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
+            void handleSubmitSingle(sample);
+          }}
+          onSwitchToBatch={() => {
+            setMode('batch');
+            setErrorMessage(null);
+            document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+
         <HistoryPanel
           entries={history}
           onReloadEntry={(entry) => {
@@ -580,11 +849,26 @@ export default function App() {
           onRemoveEntry={(videoId) => {
             setHistory((prev) => prev.filter((item) => item.videoId !== videoId));
           }}
+          onUpdateFolder={handleUpdateHistoryFolder}
           onClearAll={() => setHistory([])}
         />
 
         <GuideAndFaq />
       </main>
+
+      <MobileBottomBar
+        mode={mode}
+        historyCount={history.length}
+        onSelectMode={handleModeChange}
+        onQuickPaste={() => {
+          setMode('single');
+          document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
+          void handlePasteClipboard();
+        }}
+        onScrollToHistory={() => {
+          document.getElementById('history')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
     </div>
   );
 }

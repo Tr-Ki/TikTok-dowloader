@@ -375,9 +375,81 @@ test('Transcode endpoints return structured JSON errors (never opaque 500) for i
     assert.equal(missingFile.status, 404);
     const missingFileJson = (await missingFile.json()) as { code?: string; error?: string };
     assert.equal(missingFileJson.code, 'JOB_NOT_FOUND');
+
+    // Slideshow validation: empty slides -> 400
+    const badSlides = await fetch(`${baseUrl}/api/slideshow/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slides: [] }),
+    });
+    assert.equal(badSlides.status, 400);
+
+    // Slideshow validation: disallowed CDN host -> 403
+    const badSlideHost = await fetch(`${baseUrl}/api/slideshow/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slides: [badHostUrl] }),
+    });
+    assert.equal(badSlideHost.status, 403);
+
+    // Transcribe validation: missing u -> 400
+    const badTranscribe = await fetch(`${baseUrl}/api/transcribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(badTranscribe.status, 400);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('buildTranscodeFfmpegArgs supports trim, GIF cap, MP3 ringtone, mute, and 16:9 / 1:1 aspect', async () => {
+  const { buildTranscodeFfmpegArgs } = await import('./tiktokService.ts');
+
+  const gifArgs = buildTranscodeFfmpegArgs(720, '/tmp/in.mp4', '/tmp/out.gif', {
+    format: 'gif',
+    startSec: 2,
+    endSec: 30,
+  });
+  assert.ok(gifArgs.includes('-ss') && gifArgs[gifArgs.indexOf('-ss') + 1] === '2');
+  assert.ok(gifArgs.includes('-t') && gifArgs[gifArgs.indexOf('-t') + 1] === '15');
+  assert.ok(gifArgs.some((a) => a.includes('palettegen')));
+
+  const mp3Args = buildTranscodeFfmpegArgs(720, '/tmp/in.mp4', '/tmp/out.mp3', {
+    format: 'mp3',
+    startSec: 5,
+    endSec: 20,
+  });
+  assert.ok(mp3Args.includes('-vn'));
+  assert.ok(mp3Args.includes('libmp3lame'));
+  assert.ok(mp3Args.includes('-t') && mp3Args[mp3Args.indexOf('-t') + 1] === '15');
+
+  const brollArgs = buildTranscodeFfmpegArgs(1080, '/tmp/in.mp4', '/tmp/out.mp4', {
+    format: 'mp4',
+    mute: true,
+    aspect: '16:9',
+  });
+  assert.ok(brollArgs.includes('-an'));
+  assert.ok(!brollArgs.includes('0:a?'));
+  assert.ok(brollArgs.includes('-filter_complex'));
+  assert.ok(brollArgs.some((a) => a.includes('1920:1080') && a.includes('boxblur')));
+
+  const squareArgs = buildTranscodeFfmpegArgs(720, '/tmp/in.mp4', '/tmp/out.mp4', {
+    format: 'mp4',
+    aspect: '1:1',
+  });
+  assert.ok(squareArgs.some((a) => a.includes('720:720')));
+});
+
+test('buildSrtFromTranscript and extractOpeningHook produce valid SRT and opening hook', async () => {
+  const { buildSrtFromTranscript, extractOpeningHook } = await import('./transcribeService.ts');
+  const transcript = 'Xin chào mọi người! Hôm nay mình sẽ chia sẻ mẹo quay video cực nét. Đừng quên lưu lại nhé.';
+  const srt = buildSrtFromTranscript(transcript, 12);
+  assert.ok(srt.includes('1\n00:00:00,000 -->'));
+  assert.ok(srt.includes('Xin chào mọi người!'));
+  assert.equal(extractOpeningHook(transcript), 'Xin chào mọi người!');
+});
+
 
 

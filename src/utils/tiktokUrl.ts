@@ -195,7 +195,7 @@ export function buildDownloadFilename(
   authorHandle: string,
   videoId: string,
   suffix: string,
-  extension: 'mp4' | 'mp3' | 'jpg' | 'webp'
+  extension: 'mp4' | 'mp3' | 'jpg' | 'webp' | 'gif' | 'png' | 'zip' | 'srt'
 ): string {
   const safeHandle = (authorHandle || 'tiktok')
     .toLowerCase()

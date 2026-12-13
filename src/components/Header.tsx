@@ -41,6 +41,12 @@ export function Header({
             Tải hàng loạt
           </a>
           <a
+            href="#features"
+            className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            Tính năng
+          </a>
+          <a
             href="#history"
             className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 tabular-nums"
           >

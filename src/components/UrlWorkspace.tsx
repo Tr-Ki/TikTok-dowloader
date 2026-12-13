@@ -2,6 +2,7 @@ import { ClipboardPaste, Download, Loader2, X } from 'lucide-react';
 import type { FormEvent, RefObject } from 'react';
 import type { DownloadMode } from '../types/tiktok';
 import { SAMPLE_TIKTOK_LINKS } from '../utils/tiktokUrl';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface UrlWorkspaceProps {
   mode: DownloadMode;
@@ -99,15 +100,18 @@ export function UrlWorkspace({
             </button>
           </div>
 
-          <label className="inline-flex items-center gap-2.5 text-xs sm:text-sm text-slate-300 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={preferHd}
-              onChange={(e) => onPreferHdChange(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-700 bg-slate-950 accent-rose-500 focus:ring-rose-500 cursor-pointer"
-            />
-            <span className="whitespace-nowrap font-medium">Ưu tiên chất lượng HD gốc</span>
-          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={preferHd}
+                onChange={(e) => onPreferHdChange(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-700 bg-slate-950 accent-rose-500 focus:ring-rose-500 cursor-pointer"
+              />
+              <span className="whitespace-nowrap font-medium">Ưu tiên HD gốc</span>
+            </label>
+            <PWAInstallButton />
+          </div>
         </div>
 
         {mode === 'single' ? (

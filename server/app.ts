@@ -3,12 +3,14 @@ import type { NextFunction, Request, Response } from 'express';
 import { parseBatchInput, validateTikTokUrl } from '../src/utils/tiktokUrl.ts';
 import {
   handleMediaProxy,
+  handleSlideshowStart,
   handleTranscodeDownload,
   handleTranscodeFile,
   handleTranscodeStart,
   handleTranscodeStatus,
   resolveTikTokVideo,
 } from './tiktokService.ts';
+import { handleTranscribeRequest } from './transcribeService.ts';
 import {
   buildVietOpsEnvelope,
   extractVietOpsUser,
@@ -499,6 +501,14 @@ export function createApiApp(): express.Express {
 
   app.get(['/api/transcode', '/ui/api/transcode'], (req, res, next) => {
     void handleTranscodeDownload(req, res).catch(next);
+  });
+
+  app.post(['/api/slideshow/start', '/ui/api/slideshow/start'], (req, res, next) => {
+    void handleSlideshowStart(req, res).catch(next);
+  });
+
+  app.post(['/api/transcribe', '/ui/api/transcribe'], (req, res, next) => {
+    void handleTranscribeRequest(req, res).catch(next);
   });
 
   // 5. VietOps Embed Proxy Session & Integration Info

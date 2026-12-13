@@ -1,5 +1,6 @@
-import { Download, ExternalLink, Loader2, Music } from 'lucide-react';
+import { Download, ExternalLink, FileSpreadsheet, Loader2, Music } from 'lucide-react';
 import type { BatchItem, ReadyDownloadInfo } from '../types/tiktok';
+import { buildBatchCsv, triggerTextFileDownload } from '../utils/creatorKit';
 import { formatDuration, formatFileSize } from '../utils/tiktokUrl';
 
 interface BatchQueuePanelProps {
@@ -27,19 +28,42 @@ export function BatchQueuePanel({
     return null;
   }
 
+  const succeededCount = items.filter((i) => i.status === 'success').length;
+
+  const handleExportCsv = () => {
+    const csv = buildBatchCsv(items);
+    triggerTextFileDownload(
+      csv,
+      `tikclean_batch_research_${new Date().toISOString().slice(0, 10)}.csv`,
+      'text/csv;charset=utf-8'
+    );
+  };
+
   return (
     <section
       aria-label="Hàng đợi tải hàng loạt"
       className="mx-auto max-w-6xl px-4 pb-10 sm:px-6"
     >
       <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-2xl shadow-black/40 overflow-hidden">
-        <div className="flex items-center justify-between gap-4 border-b border-white/5 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 px-6 py-4">
           <h2 className="font-display text-lg font-semibold text-white">
             Kết quả xử lý hàng loạt ({items.length})
           </h2>
-          <span className="text-xs font-mono tabular-nums text-slate-400">
-            Hoàn tất {items.filter((i) => i.status === 'success').length}/{items.length}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono tabular-nums text-slate-400">
+              Hoàn tất {succeededCount}/{items.length}
+            </span>
+            {succeededCount > 0 ? (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Xuất CSV / Excel</span>
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {downloadError ? (

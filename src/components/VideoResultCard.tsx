@@ -1,4 +1,5 @@
 import {
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -6,23 +7,28 @@ import {
   Download,
   ExternalLink,
   Film,
+  FolderArchive,
   Image as ImageIcon,
   Loader2,
   Music,
   User,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import JSZip from 'jszip';
+import { useEffect, useRef, useState } from 'react';
 import type {
   ReadyDownloadInfo,
   ResolvedVideo,
+  StudioProcessOptions,
   VideoResolutionOption,
 } from '../types/tiktok';
 import {
+  buildDownloadFilename,
   extractFilenameFromDownloadUrl,
   formatCompactNumber,
   formatDuration,
   formatFileSize,
 } from '../utils/tiktokUrl';
+import { StudioToolsPanel } from './StudioToolsPanel';
 
 interface DownloadTriggerOptions {
   isTranscode?: boolean;
@@ -31,7 +37,14 @@ interface DownloadTriggerOptions {
 
 interface VideoResultCardProps {
   video: ResolvedVideo;
+  resolveApiUrl: (rawUrl: string) => string;
   onTriggerDownload: (url: string, label: string, options?: DownloadTriggerOptions) => void;
+  onStartStudioJob: (
+    options: StudioProcessOptions,
+    label: string,
+    filename: string
+  ) => void;
+  onStartSlideshowJob: (secondsPerSlide: number) => void;
   activeDownloadLabel: string | null;
   downloadElapsedSec?: number;
   downloadProgress?: number | null;
@@ -48,7 +61,10 @@ function getDefaultResolutionId(options: VideoResolutionOption[]): string {
 
 export function VideoResultCard({
   video,
+  resolveApiUrl,
   onTriggerDownload,
+  onStartStudioJob,
+  onStartSlideshowJob,
   activeDownloadLabel,
   downloadElapsedSec = 0,
   downloadProgress = null,
@@ -62,6 +78,21 @@ export function VideoResultCard({
   const [copiedSource, setCopiedSource] = useState(false);
   const [videoCodecIssue, setVideoCodecIssue] = useState(false);
 
+  // Frame Grabber state
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [capturedFrame, setCapturedFrame] = useState<{
+    url: string;
+    filename: string;
+    width: number;
+    height: number;
+    timestamp: string;
+  } | null>(null);
+  const [frameError, setFrameError] = useState<string | null>(null);
+
+  // Slideshow ZIP & MP4 stitcher state
+  const [zipProgress, setZipProgress] = useState<string | null>(null);
+  const [secondsPerSlide, setSecondsPerSlide] = useState<number>(2.5);
+
   const resolutionOptions = video.resolutionOptions || [];
   const [selectedResId, setSelectedResId] = useState<string>(() =>
     getDefaultResolutionId(resolutionOptions)
@@ -72,7 +103,20 @@ export function VideoResultCard({
     setSlideIndex(0);
     setCoverFailed(false);
     setVideoCodecIssue(false);
+    setFrameError(null);
+    setCapturedFrame((prev) => {
+      if (prev?.url) URL.revokeObjectURL(prev.url);
+      return null;
+    });
   }, [video.id, video.resolutionOptions]);
+
+  useEffect(() => {
+    return () => {
+      if (capturedFrame?.url) {
+        URL.revokeObjectURL(capturedFrame.url);
+      }
+    };
+  }, [capturedFrame]);
 
   const selectedResolution =
     resolutionOptions.find((opt) => opt.id === selectedResId) ||
@@ -92,6 +136,98 @@ export function VideoResultCard({
       setTimeout(() => setCopiedSource(false), 1800);
     } catch {
       // Ignore clipboard permission denial
+    }
+  };
+
+  const handleStepFrame = (deltaSec: number) => {
+    const el = videoRef.current;
+    if (!el) return;
+    const maxDur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : video.duration || 60;
+    el.pause();
+    el.currentTime = Math.min(maxDur, Math.max(0, el.currentTime + deltaSec));
+  };
+
+  const handleCaptureFrame = () => {
+    const el = videoRef.current;
+    if (!el || el.videoWidth === 0 || el.videoHeight === 0) {
+      setFrameError('Hãy nhấn phát hoặc đợi video tải xong khung hình đầu tiên trước khi chụp.');
+      return;
+    }
+    setFrameError(null);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = el.videoWidth;
+      canvas.height = el.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        setFrameError('Trình duyệt không hỗ trợ dựng ảnh Canvas.');
+        return;
+      }
+      ctx.drawImage(el, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          setFrameError('Không thể trích xuất khung hình PNG.');
+          return;
+        }
+        const sec = Number((el.currentTime || 0).toFixed(1));
+        const filename = buildDownloadFilename(
+          video.author.uniqueId,
+          video.id,
+          `frame-${sec}s`,
+          'png'
+        );
+        const url = URL.createObjectURL(blob);
+        setCapturedFrame((prev) => {
+          if (prev?.url) URL.revokeObjectURL(prev.url);
+          return {
+            url,
+            filename,
+            width: canvas.width,
+            height: canvas.height,
+            timestamp: `${sec.toFixed(1)}s`,
+          };
+        });
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }, 'image/png');
+    } catch {
+      setFrameError('Không thể chụp khung hình do hạn chế bảo mật trình phát.');
+    }
+  };
+
+  const handleDownloadSlidesZip = async () => {
+    const urls =
+      video.slideDownloadUrls && video.slideDownloadUrls.length > 0
+        ? video.slideDownloadUrls
+        : video.imageUrls;
+    if (!urls.length || zipProgress) return;
+
+    try {
+      const zip = new JSZip();
+      for (let i = 0; i < urls.length; i++) {
+        setZipProgress(`Đang tải ảnh ${i + 1}/${urls.length}...`);
+        const res = await fetch(resolveApiUrl(urls[i]));
+        if (!res.ok) continue;
+        const buf = await res.arrayBuffer();
+        zip.file(`slide_${String(i + 1).padStart(2, '0')}.jpg`, buf);
+      }
+      setZipProgress('Đang nén tệp ZIP...');
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const filename = buildDownloadFilename(video.author.uniqueId, video.id, 'slides', 'zip');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } finally {
+      setZipProgress(null);
     }
   };
 
@@ -148,9 +284,11 @@ export function VideoResultCard({
               ) : (
                 <>
                   <video
+                    ref={videoRef}
                     key={activeVideoSrc}
                     src={activeVideoSrc}
                     poster={!coverFailed && video.coverUrl ? video.coverUrl : undefined}
+                    crossOrigin="anonymous"
                     controls
                     playsInline
                     preload="metadata"
@@ -209,6 +347,59 @@ export function VideoResultCard({
                 >
                   Bản gốc có logo
                 </button>
+              </div>
+            ) : null}
+
+            {/* 4K Frame Grabber toolbar */}
+            {!video.isSlideshow ? (
+              <div className="mt-3 w-full max-w-[300px] rounded-2xl border border-white/10 bg-slate-950/75 p-2.5 space-y-2">
+                <div className="grid grid-cols-4 gap-1">
+                  {([-1, -0.1, 0.1, 1] as const).map((delta) => (
+                    <button
+                      key={delta}
+                      type="button"
+                      onClick={() => handleStepFrame(delta)}
+                      className="rounded-lg border border-white/5 bg-white/[0.04] py-1 font-mono text-[11px] text-slate-300 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                    >
+                      {delta > 0 ? `+${delta}s` : `${delta}s`}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCaptureFrame}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20 transition cursor-pointer"
+                >
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Chụp khung hình nét (PNG)</span>
+                </button>
+                {frameError ? (
+                  <p className="text-[11px] text-amber-300 leading-snug">{frameError}</p>
+                ) : null}
+                {capturedFrame ? (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-950/30 p-2">
+                    <img
+                      src={capturedFrame.url}
+                      alt="Khung hình vừa chụp"
+                      className="h-11 w-8 rounded-md object-cover border border-white/10 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[11px] text-emerald-300 tabular-nums">
+                        {capturedFrame.width} × {capturedFrame.height} PNG
+                      </p>
+                      <p className="text-[10px] text-slate-400">
+                        Mốc {capturedFrame.timestamp}
+                      </p>
+                    </div>
+                    <a
+                      href={capturedFrame.url}
+                      download={capturedFrame.filename}
+                      className="rounded-lg bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 shrink-0"
+                    >
+                      Lưu
+                    </a>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -463,6 +654,50 @@ export function VideoResultCard({
                       JPG Gốc
                     </span>
                   </button>
+                  {/* Complete Slideshow Suite: 1-click ZIP + Stitch Slideshow to MP4 */}
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      disabled={Boolean(zipProgress)}
+                      onClick={() => void handleDownloadSlidesZip()}
+                      className="inline-flex items-center justify-center gap-2 rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-xs sm:text-sm font-semibold text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-60 transition cursor-pointer"
+                    >
+                      {zipProgress ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+                          <span>{zipProgress}</span>
+                        </>
+                      ) : (
+                        <>
+                          <FolderArchive className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Tải toàn bộ {video.imageUrls.length} ảnh (.ZIP)</span>
+                        </>
+                      )}
+                    </button>
+
+                    <div className="flex items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 p-1.5">
+                      <select
+                        aria-label="Thời gian mỗi ảnh"
+                        value={secondsPerSlide}
+                        onChange={(e) => setSecondsPerSlide(Number(e.target.value))}
+                        className="rounded-xl border border-white/10 bg-slate-900 px-2 py-2 text-xs font-mono text-slate-200 focus:outline-none"
+                      >
+                        <option value={2}>2s/ảnh</option>
+                        <option value={2.5}>2.5s/ảnh</option>
+                        <option value={3.5}>3.5s/ảnh</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={Boolean(activeDownloadLabel) || !video.ffmpegAvailable}
+                        onClick={() => onStartSlideshowJob(secondsPerSlide)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-600 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+                      >
+                        <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Ghép Video MP4</span>
+                      </button>
+                    </div>
+                  </div>
+
                   {video.imageUrls.length > 1 ? (
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {video.imageUrls.map((_, idx) => (
@@ -612,6 +847,15 @@ export function VideoResultCard({
             </div>
           </div>
         </div>
+
+        <StudioToolsPanel
+          video={video}
+          videoRef={videoRef}
+          activeDownloadLabel={activeDownloadLabel}
+          downloadProgress={downloadProgress}
+          resolveApiUrl={resolveApiUrl}
+          onStartStudioJob={onStartStudioJob}
+        />
       </div>
     </section>
   );
