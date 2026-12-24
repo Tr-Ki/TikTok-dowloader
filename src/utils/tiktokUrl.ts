@@ -1,4 +1,4 @@
-import type { HistoryEntry } from '../types/tiktok.ts';
+import type { HistoryEntry, ResolvedVideo } from '../types/tiktok.ts';
 
 const ALLOWED_TIKTOK_HOSTS = new Set([
   'tiktok.com',
@@ -191,22 +191,143 @@ export function formatCompactNumber(value: number | null | undefined): string {
   return String(Math.round(value));
 }
 
+export const FILENAME_TEMPLATES = [
+  { id: 'default', label: 'Mặc định (tikclean_author_id)' },
+  { id: '{author}_{date}_{id}', label: '{author}_{date}_{id}' },
+  { id: '{nickname}_{datetime}_{id}', label: '{nickname}_{datetime}_{id}' },
+  { id: '{title}_{author}', label: '{title}_{author}' },
+] as const;
+
+export function toSafeSlug(input: string, maxLen = 64): string {
+  if (!input) return '';
+  const stripped = String(input)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (!stripped) return '';
+  const limit = Number.isFinite(maxLen) && maxLen > 0 ? Math.floor(maxLen) : 64;
+  return stripped.slice(0, limit).replace(/^_+|_+$/g, '');
+}
+
+export function safeDate(ts: number | string | Date | null | undefined): Date | null {
+  if (ts === null || ts === undefined || ts === '') return null;
+  if (ts instanceof Date) {
+    return Number.isNaN(ts.getTime()) ? null : ts;
+  }
+  if (typeof ts === 'number') {
+    if (!Number.isFinite(ts)) return null;
+    // TikTok createdAt dùng Unix seconds (~1e9), trong khi JS timestamp dùng milliseconds (~1e12)
+    const ms = Math.abs(ts) < 1e12 ? ts * 1000 : ts;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const parsed = new Date(ts);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function formatDateForFilename(
+  ts: number | string | Date | null | undefined
+): string {
+  const d = safeDate(ts);
+  if (!d) return '';
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function formatTimeForFilename(
+  ts: number | string | Date | null | undefined
+): string {
+  const d = safeDate(ts);
+  if (!d) return '';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}-${mi}-${ss}`;
+}
+
 export function buildDownloadFilename(
   authorHandle: string,
   videoId: string,
   suffix: string,
-  extension: 'mp4' | 'mp3' | 'jpg' | 'webp' | 'gif' | 'png' | 'zip' | 'srt'
+  extension: 'mp4' | 'mp3' | 'jpg' | 'webp' | 'gif' | 'png' | 'zip' | 'srt' | 'json' | 'csv'
 ): string {
-  const safeHandle = (authorHandle || 'tiktok')
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 32) || 'tiktok';
+  const safeHandle = toSafeSlug(authorHandle || '', 32).toLowerCase() || 'tiktok';
   const safeId = (videoId || 'video')
     .replace(/[^a-zA-Z0-9_-]+/g, '')
     .slice(0, 32) || 'video';
-  const safeSuffix = suffix.replace(/[^a-z0-9_-]+/gi, '');
-  return `tikclean_${safeHandle}_${safeId}_${safeSuffix}.${extension}`;
+  const safeSuffix = toSafeSlug(suffix || '', 32);
+  const base = ['tikclean', safeHandle, safeId, safeSuffix].filter(Boolean).join('_');
+  return `${base}.${extension}`;
+}
+
+export interface FilenameTemplateOptions {
+  template?: string;
+  suffix?: string;
+  extension: 'mp4' | 'mp3' | 'jpg' | 'webp' | 'gif' | 'png' | 'zip' | 'srt' | 'json' | 'csv';
+}
+
+export function buildFilenameFromTemplate(
+  video: Partial<ResolvedVideo> & {
+    id?: string;
+    title?: string;
+    createdAt?: number;
+    author?: Partial<ResolvedVideo['author']>;
+  },
+  options: FilenameTemplateOptions
+): string {
+  const template = (options.template || 'default').trim() || 'default';
+  const safeSuffix = toSafeSlug(options.suffix || '', 32);
+  const ext = options.extension;
+
+  if (template === 'default') {
+    return buildDownloadFilename(
+      video.author?.uniqueId || 'tiktok',
+      video.id || 'video',
+      safeSuffix,
+      ext
+    );
+  }
+
+  const author = toSafeSlug(video.author?.uniqueId || '', 32).toLowerCase() || 'tiktok';
+  const nickname = toSafeSlug(video.author?.nickname || '', 36) || author;
+  const id = toSafeSlug(video.id || '', 32) || 'video';
+  const title = toSafeSlug(video.title || '', 60) || 'video';
+  const dateStr = formatDateForFilename(video.createdAt);
+  const timeStr = formatTimeForFilename(video.createdAt);
+  const datetimeStr = [dateStr, timeStr].filter(Boolean).join('_');
+  const region = toSafeSlug(video.region || '', 16);
+
+  const replacements: Array<[string, string]> = [
+    ['{author}', author],
+    ['{nickname}', nickname],
+    ['{id}', id],
+    ['{title}', title],
+    ['{datetime}', datetimeStr],
+    ['{date}', dateStr],
+    ['{time}', timeStr],
+    ['{region}', region],
+  ];
+
+  // Thay mọi lần xuất hiện bằng split/join; mỗi giá trị đã được làm sạch riêng ở trên
+  let rendered = template;
+  for (const [token, value] of replacements) {
+    rendered = rendered.split(token).join(value);
+  }
+
+  // Loại bỏ dấu '_' rỗng khi date/time bị thiếu (createdAt undefined) và ghép suffix an toàn
+  const normalizedBase = rendered
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const stem = [normalizedBase || `tikclean_${author}_${id}`, safeSuffix]
+    .filter(Boolean)
+    .join('_');
+  return `${stem}.${ext}`;
 }
 
 export function resolveClientApiPath(

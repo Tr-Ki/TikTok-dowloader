@@ -6,6 +6,8 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileJson,
+  FileSpreadsheet,
   Film,
   FolderArchive,
   Image as ImageIcon,
@@ -22,8 +24,16 @@ import type {
   VideoResolutionOption,
 } from '../types/tiktok';
 import {
+  buildVideoMetadataCsv,
+  buildVideoMetadataJson,
+  triggerJsonFileDownload,
+  triggerTextFileDownload,
+} from '../utils/creatorKit';
+import {
   buildDownloadFilename,
+  buildFilenameFromTemplate,
   extractFilenameFromDownloadUrl,
+  FILENAME_TEMPLATES,
   formatCompactNumber,
   formatDuration,
   formatFileSize,
@@ -91,7 +101,9 @@ export function VideoResultCard({
 
   // Slideshow ZIP & MP4 stitcher state
   const [zipProgress, setZipProgress] = useState<string | null>(null);
+  const [coverZipProgress, setCoverZipProgress] = useState<string | null>(null);
   const [secondsPerSlide, setSecondsPerSlide] = useState<number>(2.5);
+  const [filenameTemplate, setFilenameTemplate] = useState<string>('default');
 
   const resolutionOptions = video.resolutionOptions || [];
   const [selectedResId, setSelectedResId] = useState<string>(() =>
@@ -217,7 +229,11 @@ export function VideoResultCard({
       }
       setZipProgress('Đang nén tệp ZIP...');
       const blob = await zip.generateAsync({ type: 'blob' });
-      const filename = buildDownloadFilename(video.author.uniqueId, video.id, 'slides', 'zip');
+      const filename = buildFilenameFromTemplate(video, {
+        template: filenameTemplate,
+        suffix: 'slides',
+        extension: 'zip',
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -229,6 +245,73 @@ export function VideoResultCard({
     } finally {
       setZipProgress(null);
     }
+  };
+
+  const handleDownloadCoverAndSlidesZip = async () => {
+    const slideUrls =
+      video.slideDownloadUrls && video.slideDownloadUrls.length > 0
+        ? video.slideDownloadUrls
+        : video.imageUrls;
+    const coverSource = video.downloadUrls.cover || video.coverUrl;
+    if ((!coverSource && !slideUrls.length) || coverZipProgress) return;
+
+    try {
+      const zip = new JSZip();
+      if (coverSource) {
+        setCoverZipProgress('Đang tải ảnh bìa...');
+        const coverRes = await fetch(resolveApiUrl(coverSource));
+        if (coverRes.ok) {
+          const buf = await coverRes.arrayBuffer();
+          zip.file('00_cover.jpg', buf);
+        }
+      }
+      for (let i = 0; i < slideUrls.length; i++) {
+        setCoverZipProgress(`Đang tải ảnh ${i + 1}/${slideUrls.length}...`);
+        const res = await fetch(resolveApiUrl(slideUrls[i]));
+        if (!res.ok) continue;
+        const buf = await res.arrayBuffer();
+        const orderPrefix = String(i + 1).padStart(2, '0');
+        const slideNum = String(i + 1).padStart(2, '0');
+        zip.file(`${orderPrefix}_slide_${slideNum}.jpg`, buf);
+      }
+      setCoverZipProgress('Đang nén tệp ZIP...');
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const filename = buildFilenameFromTemplate(video, {
+        template: filenameTemplate,
+        suffix: 'cover-slides',
+        extension: 'zip',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } finally {
+      setCoverZipProgress(null);
+    }
+  };
+
+  const handleExportMetadataJson = () => {
+    const json = buildVideoMetadataJson(video);
+    const filename = buildFilenameFromTemplate(video, {
+      template: filenameTemplate,
+      suffix: 'metadata',
+      extension: 'json',
+    });
+    triggerJsonFileDownload(json, filename);
+  };
+
+  const handleExportMetadataCsv = () => {
+    const csv = buildVideoMetadataCsv(video);
+    const filename = buildFilenameFromTemplate(video, {
+      template: filenameTemplate,
+      suffix: 'metadata',
+      extension: 'csv',
+    });
+    triggerTextFileDownload(csv, filename, 'text/csv;charset=utf-8');
   };
 
   return (
@@ -493,6 +576,28 @@ export function VideoResultCard({
 
             {/* Download options */}
             <div className="mt-5 space-y-3.5">
+              {/* Filename template selector */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/60 px-3.5 py-2.5">
+                <label
+                  htmlFor="filename-template-select"
+                  className="text-xs font-medium text-slate-400"
+                >
+                  Mẫu tên file tải về
+                </label>
+                <select
+                  id="filename-template-select"
+                  value={filenameTemplate}
+                  onChange={(e) => setFilenameTemplate(e.target.value)}
+                  className="rounded-xl border border-white/10 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-rose-500"
+                >
+                  {FILENAME_TEMPLATES.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {!video.isSlideshow ? (
                 selectedResolution ? (
                   <>
@@ -569,7 +674,14 @@ export function VideoResultCard({
                           selectedResolution.shortLabel,
                           {
                             isTranscode: !selectedResolution.isNative,
-                            filename: selectedResolution.filename,
+                            filename:
+                              filenameTemplate === 'default'
+                                ? selectedResolution.filename
+                                : buildFilenameFromTemplate(video, {
+                                    template: filenameTemplate,
+                                    suffix: selectedResolution.id,
+                                    extension: 'mp4',
+                                  }),
                           }
                         )
                       }
@@ -654,7 +766,7 @@ export function VideoResultCard({
                       JPG Gốc
                     </span>
                   </button>
-                  {/* Complete Slideshow Suite: 1-click ZIP + Stitch Slideshow to MP4 */}
+                  {/* Complete Slideshow Suite: 1-click ZIP + Cover+Slides ZIP + Stitch Slideshow to MP4 */}
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <button
                       type="button"
@@ -675,27 +787,46 @@ export function VideoResultCard({
                       )}
                     </button>
 
-                    <div className="flex items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 p-1.5">
-                      <select
-                        aria-label="Thời gian mỗi ảnh"
-                        value={secondsPerSlide}
-                        onChange={(e) => setSecondsPerSlide(Number(e.target.value))}
-                        className="rounded-xl border border-white/10 bg-slate-900 px-2 py-2 text-xs font-mono text-slate-200 focus:outline-none"
-                      >
-                        <option value={2}>2s/ảnh</option>
-                        <option value={2.5}>2.5s/ảnh</option>
-                        <option value={3.5}>3.5s/ảnh</option>
-                      </select>
-                      <button
-                        type="button"
-                        disabled={Boolean(activeDownloadLabel) || !video.ffmpegAvailable}
-                        onClick={() => onStartSlideshowJob(secondsPerSlide)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-600 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
-                      >
-                        <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Ghép Video MP4</span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      disabled={Boolean(coverZipProgress)}
+                      onClick={() => void handleDownloadCoverAndSlidesZip()}
+                      className="inline-flex items-center justify-center gap-2 rounded-2xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-3 text-xs sm:text-sm font-semibold text-indigo-200 hover:bg-indigo-500/20 disabled:opacity-60 transition cursor-pointer"
+                    >
+                      {coverZipProgress ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+                          <span>{coverZipProgress}</span>
+                        </>
+                      ) : (
+                        <>
+                          <FolderArchive className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Tải ZIP Ảnh bìa + Slideshow</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 p-1.5">
+                    <select
+                      aria-label="Thời gian mỗi ảnh"
+                      value={secondsPerSlide}
+                      onChange={(e) => setSecondsPerSlide(Number(e.target.value))}
+                      className="rounded-xl border border-white/10 bg-slate-900 px-2 py-2 text-xs font-mono text-slate-200 focus:outline-none"
+                    >
+                      <option value={2}>2s/ảnh</option>
+                      <option value={2.5}>2.5s/ảnh</option>
+                      <option value={3.5}>3.5s/ảnh</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={Boolean(activeDownloadLabel) || !video.ffmpegAvailable}
+                      onClick={() => onStartSlideshowJob(secondsPerSlide)}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-600 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+                    >
+                      <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Ghép Video MP4</span>
+                    </button>
                   </div>
 
                   {video.imageUrls.length > 1 ? (
@@ -736,8 +867,14 @@ export function VideoResultCard({
                     onClick={() =>
                       onTriggerDownload(video.downloadUrls.music!, 'Nhạc MP3', {
                         filename:
-                          extractFilenameFromDownloadUrl(video.downloadUrls.music!) ||
-                          `tikclean_${video.id}_audio.mp3`,
+                          filenameTemplate === 'default'
+                            ? extractFilenameFromDownloadUrl(video.downloadUrls.music!) ||
+                              buildDownloadFilename(video.author.uniqueId, video.id, 'audio', 'mp3')
+                            : buildFilenameFromTemplate(video, {
+                                template: filenameTemplate,
+                                suffix: 'audio',
+                                extension: 'mp3',
+                              }),
                       })
                     }
                     className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:border-white/20 hover:text-white disabled:opacity-60 disabled:cursor-wait transition-all whitespace-nowrap cursor-pointer shadow-md"
@@ -762,8 +899,14 @@ export function VideoResultCard({
                     onClick={() =>
                       onTriggerDownload(video.downloadUrls.cover!, 'Ảnh bìa', {
                         filename:
-                          extractFilenameFromDownloadUrl(video.downloadUrls.cover!) ||
-                          `tikclean_${video.id}_cover.jpg`,
+                          filenameTemplate === 'default'
+                            ? extractFilenameFromDownloadUrl(video.downloadUrls.cover!) ||
+                              buildDownloadFilename(video.author.uniqueId, video.id, 'cover', 'jpg')
+                            : buildFilenameFromTemplate(video, {
+                                template: filenameTemplate,
+                                suffix: 'cover',
+                                extension: 'jpg',
+                              }),
                       })
                     }
                     className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:border-white/20 hover:text-white disabled:opacity-60 disabled:cursor-wait transition-all whitespace-nowrap cursor-pointer shadow-md"
@@ -780,6 +923,31 @@ export function VideoResultCard({
                     </span>
                   </button>
                 ) : null}
+              </div>
+
+              {/* Metadata export (JSON / CSV) */}
+              <div className="rounded-2xl border border-white/10 bg-slate-950/50 p-3 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportMetadataJson}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                  >
+                    <FileJson className="h-3.5 w-3.5 text-cyan-400 shrink-0" aria-hidden="true" />
+                    <span>Xuất Metadata JSON</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportMetadataCsv}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                    <span>Xuất Metadata CSV</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Lưu ý: Các URL tải video/nhạc/ảnh trong file metadata có thể hết hạn sau một thời gian.
+                </p>
               </div>
 
               {downloadError ? (

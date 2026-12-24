@@ -1,5 +1,5 @@
-import type { BatchItem, HistoryEntry, TikTokStats } from '../types/tiktok';
-import { validateTikTokUrl } from './tiktokUrl';
+import type { BatchItem, HistoryEntry, ResolvedVideo, TikTokStats } from '../types/tiktok';
+import { safeDate, validateTikTokUrl } from './tiktokUrl';
 
 export const COLLECTION_FOLDERS = [
   'Chưa phân loại',
@@ -99,13 +99,124 @@ export function extractMentions(text: string): string[] {
   return result;
 }
 
+// Chống spreadsheet formula injection cho ô bắt đầu bằng =, +, -, @, \t, \r
+// Ngoại trừ handle dạng @username (chỉ gồm chữ cái, số, dấu chấm, gạch dưới) để Excel không hiện thừa dấu '
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const SAFE_HANDLE_RE = /^@[a-zA-Z0-9._]+$/;
 
 export function sanitizeCsvCell(value: unknown): string {
   const raw = value === null || value === undefined ? '' : String(value);
-  const neutralized = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
+  const shouldNeutralize = FORMULA_PREFIX_RE.test(raw) && !SAFE_HANDLE_RE.test(raw);
+  const neutralized = shouldNeutralize ? `'${raw}` : raw;
   const escaped = neutralized.replace(/"/g, '""');
   return `"${escaped}"`;
+}
+
+export const METADATA_URL_EXPIRY_NOTE =
+  'Lưu ý: Các URL tải video/nhạc/ảnh từ TikTok có thể hết hạn sau một khoảng thời gian.';
+
+export function buildVideoMetadataJson(video: ResolvedVideo): string {
+  const stats: TikTokStats = video.stats || {
+    plays: 0,
+    likes: 0,
+    comments: 0,
+    shares: 0,
+  };
+  const metrics = calculateEngagementMetrics(stats);
+  const hashtags = extractHashtags(video.title || '');
+  const createdDate =
+    typeof video.createdAt === 'number' && video.createdAt > 0
+      ? safeDate(video.createdAt)
+      : safeDate(video.createdAt);
+
+  const payload = {
+    id: video.id,
+    title: video.title,
+    hashtags,
+    author: {
+      id: video.author.id,
+      uniqueId: video.author.uniqueId,
+      nickname: video.author.nickname,
+      avatarUrl: video.author.avatarUrl,
+    },
+    stats,
+    engagement: metrics,
+    music: {
+      title: video.musicTitle,
+      author: video.musicAuthor,
+    },
+    duration: video.duration,
+    isSlideshow: video.isSlideshow,
+    region: video.region,
+    createdAt: createdDate ? createdDate.toISOString() : '',
+    sourceUrl: video.sourceUrl,
+    downloadUrls: video.downloadUrls,
+    imageUrls: video.imageUrls || [],
+    note: METADATA_URL_EXPIRY_NOTE,
+  };
+
+  return JSON.stringify(payload, null, 2);
+}
+
+export function buildVideoMetadataCsv(video: ResolvedVideo): string {
+  const stats: TikTokStats = video.stats || {
+    plays: 0,
+    likes: 0,
+    comments: 0,
+    shares: 0,
+  };
+  const metrics = calculateEngagementMetrics(stats);
+  const hashtags = extractHashtags(video.title || '').join(' ');
+  const createdDate = safeDate(video.createdAt);
+
+  const header = [
+    'ID',
+    'Tiêu đề',
+    'Hashtags',
+    'Tác giả',
+    'Handle',
+    'Lượt xem',
+    'Lượt thích',
+    'Bình luận',
+    'Chia sẻ',
+    'Tỷ lệ tương tác (%)',
+    'Nhạc nền',
+    'Tác giả nhạc',
+    'Thời lượng (s)',
+    'Ngày đăng',
+    'Liên kết gốc',
+    'URL Video HD',
+    'URL Video SD',
+    'URL Nhạc',
+    'URL Ảnh bìa',
+    'Ghi chú',
+  ];
+
+  const row = [
+    video.id,
+    video.title || '',
+    hashtags,
+    video.author?.nickname || '',
+    video.author?.uniqueId ? `@${video.author.uniqueId}` : '',
+    stats.plays,
+    stats.likes,
+    stats.comments,
+    stats.shares,
+    metrics.engagementRate,
+    video.musicTitle || '',
+    video.musicAuthor || '',
+    video.duration ?? 0,
+    createdDate ? createdDate.toISOString() : '',
+    video.sourceUrl || '',
+    video.downloadUrls?.hd || '',
+    video.downloadUrls?.sd || '',
+    video.downloadUrls?.music || '',
+    video.downloadUrls?.cover || '',
+    METADATA_URL_EXPIRY_NOTE,
+  ];
+
+  const csvLines = [header, row].map((r) => r.map((cell) => sanitizeCsvCell(cell)).join(','));
+  return `\uFEFF${csvLines.join('\r\n')}\r\n`;
 }
 
 export function buildBatchCsv(items: BatchItem[]): string {
@@ -209,7 +320,7 @@ export function buildHistoryCsv(entries: HistoryEntry[]): string {
       metrics.engagementRate,
       entry.isSlideshow ? 'Slideshow' : 'Video',
       entry.duration,
-      new Date(entry.savedAt).toISOString(),
+      safeDate(entry.savedAt)?.toISOString() ?? '',
       entry.sourceUrl,
     ];
   });
@@ -250,4 +361,8 @@ export function triggerTextFileDownload(
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export function triggerJsonFileDownload(content: string, filename: string): void {
+  triggerTextFileDownload(content, filename, 'application/json;charset=utf-8');
 }

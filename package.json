@@ -9,7 +9,8 @@
     "start": "npm run build && node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/utils/tiktokUrl.test.ts src/utils/creatorKit.test.ts src/utils/presenceMetrics.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

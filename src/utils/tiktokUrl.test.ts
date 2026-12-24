@@ -7,7 +7,12 @@ import {
   formatFileSize,
   formatDuration,
   formatCompactNumber,
+  toSafeSlug,
+  safeDate,
+  formatDateForFilename,
+  formatTimeForFilename,
   buildDownloadFilename,
+  buildFilenameFromTemplate,
   extractFilenameFromDownloadUrl,
   resolveClientApiPath,
   upsertHistoryEntry,
@@ -148,6 +153,93 @@ test('resolveClientApiPath and extractFilenameFromDownloadUrl handle proxy paths
   assert.equal(
     extractFilenameFromDownloadUrl('./api/download?u=abc&f=tikclean_tiktok_1_audio.mp3'),
     'tikclean_tiktok_1_audio.mp3'
+  );
+});
+
+test('toSafeSlug normalizes Vietnamese diacritics, Đ/đ, emojis, empty strings, and maxLen', () => {
+  assert.equal(toSafeSlug('Cách làm bánh mì ngon'), 'Cach_lam_banh_mi_ngon');
+  assert.equal(toSafeSlug('Đường đi Đà Lạt rất đẹp'), 'Duong_di_Da_Lat_rat_dep');
+  assert.equal(toSafeSlug('Hello 🔥🎉 World!'), 'Hello_World');
+  assert.equal(toSafeSlug(''), '');
+  assert.equal(toSafeSlug('🔥🔥🔥'), '');
+  assert.equal(toSafeSlug('abcdefghij', 5), 'abcde');
+  assert.equal(toSafeSlug('abc___def', 4), 'abc');
+});
+
+test('safeDate handles valid timestamps, undefined, and NaN without throwing', () => {
+  const fromSec = safeDate(1700000000);
+  assert.ok(fromSec instanceof Date);
+  assert.equal(fromSec?.getTime(), 1700000000 * 1000);
+
+  const fromMs = safeDate(1700000000000);
+  assert.ok(fromMs instanceof Date);
+  assert.equal(fromMs?.getTime(), 1700000000000);
+
+  assert.equal(safeDate(undefined), null);
+  assert.equal(safeDate(null), null);
+  assert.equal(safeDate(Number.NaN), null);
+  assert.equal(safeDate('not-a-date'), null);
+});
+
+test('formatDateForFilename and formatTimeForFilename use local time (00:30 does not shift back a day)', () => {
+  const earlyMorning = new Date(2026, 4, 15, 0, 30, 5); // 2026-05-15 00:30:05 local time
+  assert.equal(formatDateForFilename(earlyMorning), '2026-05-15');
+  assert.equal(formatTimeForFilename(earlyMorning), '00-30-05');
+  assert.equal(formatDateForFilename(undefined), '');
+  assert.equal(formatTimeForFilename(Number.NaN), '');
+});
+
+test('buildFilenameFromTemplate replaces repeated placeholders, avoids trailing underscore, handles Vietnamese and missing createdAt', () => {
+  const video = {
+    id: '7106594312292453675',
+    title: 'Cách làm bánh mì ngon #fyp',
+    createdAt: undefined as unknown as number,
+    author: {
+      id: '1',
+      uniqueId: 'chef.vn',
+      nickname: 'Đầu Bếp Việt',
+      avatarUrl: '',
+    },
+  };
+
+  // Repeated {author} placeholder must be replaced everywhere, empty suffix must not leave trailing '_'
+  assert.equal(
+    buildFilenameFromTemplate(video, {
+      template: '{author}_vs_{author}',
+      suffix: '',
+      extension: 'mp4',
+    }),
+    'chef.vn_vs_chef.vn.mp4'
+  );
+
+  // Vietnamese title + author template
+  assert.equal(
+    buildFilenameFromTemplate(video, {
+      template: '{title}_{author}',
+      suffix: '',
+      extension: 'mp4',
+    }),
+    'Cach_lam_banh_mi_ngon_fyp_chef.vn.mp4'
+  );
+
+  // Missing createdAt must not crash and must not leave double underscores
+  assert.equal(
+    buildFilenameFromTemplate(video, {
+      template: '{author}_{date}_{id}',
+      suffix: 'hd',
+      extension: 'mp4',
+    }),
+    'chef.vn_7106594312292453675_hd.mp4'
+  );
+
+  // Default template with empty suffix has no trailing '_'
+  assert.equal(
+    buildFilenameFromTemplate(video, {
+      template: 'default',
+      suffix: '',
+      extension: 'mp3',
+    }),
+    'tikclean_chef.vn_7106594312292453675.mp3'
   );
 });
 
