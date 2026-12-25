@@ -17,7 +17,16 @@ import type {
   ResolvedVideo,
   StudioProcessOptions,
 } from './types/tiktok';
-import { extractShareTargetUrl } from './utils/creatorKit';
+import {
+  embedMp3Tags,
+  extractShareTargetUrl,
+  MSG_AUDIO_M4A,
+  MSG_AUDIO_TAGGED,
+  MSG_AUDIO_UNKNOWN,
+  replaceFilenameExtension,
+  type AudioFormat,
+  type EmbedMp3TagsInput,
+} from './utils/creatorKit';
 import {
   buildDownloadFilename,
   extractFilenameFromDownloadUrl,
@@ -291,10 +300,16 @@ export default function App() {
   const handleTriggerDownload = async (
     rawUrl: string,
     label: string,
-    options?: { isTranscode?: boolean; filename?: string }
+    options?: {
+      isTranscode?: boolean;
+      filename?: string;
+      isAudio?: boolean;
+      audioMeta?: EmbedMp3TagsInput;
+      onAudioResolved?: (info: { format: AudioFormat; tagged: boolean }) => void;
+    }
   ) => {
     const resolvedUrl = resolveApiUrl(rawUrl);
-    const desiredFilename =
+    let desiredFilename =
       options?.filename || extractFilenameFromDownloadUrl(resolvedUrl) || 'tikclean_media.mp4';
 
     setActiveDownloadLabel(label);
@@ -449,6 +464,30 @@ export default function App() {
         throw new Error(`Tệp ${label} tải về bị rỗng. Vui lòng thử lại.`);
       }
 
+      let audioNotice: string | null = null;
+      const shouldInspectAudio =
+        !isTranscodeUrl &&
+        (Boolean(options?.isAudio) || desiredFilename.toLowerCase().endsWith('.mp3'));
+
+      if (shouldInspectAudio) {
+        const audioResult = await embedMp3Tags(blob, options?.audioMeta || {});
+        blob = audioResult.blob;
+        options?.onAudioResolved?.({
+          format: audioResult.format,
+          tagged: audioResult.tagged,
+        });
+
+        if (audioResult.format === 'mp3') {
+          desiredFilename = replaceFilenameExtension(desiredFilename, 'mp3');
+          audioNotice = audioResult.tagged ? MSG_AUDIO_TAGGED : MSG_AUDIO_UNKNOWN;
+        } else if (audioResult.format === 'm4a') {
+          desiredFilename = replaceFilenameExtension(desiredFilename, 'm4a');
+          audioNotice = MSG_AUDIO_M4A;
+        } else {
+          audioNotice = MSG_AUDIO_UNKNOWN;
+        }
+      }
+
       if (activeBlobUrlRef.current) {
         URL.revokeObjectURL(activeBlobUrlRef.current);
       }
@@ -476,7 +515,9 @@ export default function App() {
       }, 2500);
 
       showNotice(
-        `Đã sẵn sàng (${formatFileSize(blob.size)}): ${desiredFilename}. Nếu máy chưa tự lưu, nhấn nút Lưu tệp bên dưới.`
+        audioNotice
+          ? `${audioNotice} (${formatFileSize(blob.size)}: ${desiredFilename})`
+          : `Đã sẵn sàng (${formatFileSize(blob.size)}): ${desiredFilename}. Nếu máy chưa tự lưu, nhấn nút Lưu tệp bên dưới.`
       );
     } catch (error) {
       const msg =

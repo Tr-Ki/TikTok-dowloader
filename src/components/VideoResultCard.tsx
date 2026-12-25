@@ -26,8 +26,13 @@ import type {
 import {
   buildVideoMetadataCsv,
   buildVideoMetadataJson,
+  MSG_AUDIO_M4A,
+  MSG_AUDIO_TAGGED,
+  MSG_AUDIO_UNKNOWN,
   triggerJsonFileDownload,
   triggerTextFileDownload,
+  type AudioFormat,
+  type EmbedMp3TagsInput,
 } from '../utils/creatorKit';
 import {
   buildDownloadFilename,
@@ -43,6 +48,9 @@ import { StudioToolsPanel } from './StudioToolsPanel';
 interface DownloadTriggerOptions {
   isTranscode?: boolean;
   filename?: string;
+  isAudio?: boolean;
+  audioMeta?: EmbedMp3TagsInput;
+  onAudioResolved?: (info: { format: AudioFormat; tagged: boolean }) => void;
 }
 
 interface VideoResultCardProps {
@@ -104,6 +112,10 @@ export function VideoResultCard({
   const [coverZipProgress, setCoverZipProgress] = useState<string | null>(null);
   const [secondsPerSlide, setSecondsPerSlide] = useState<number>(2.5);
   const [filenameTemplate, setFilenameTemplate] = useState<string>('default');
+  const [audioStatus, setAudioStatus] = useState<{
+    format: AudioFormat;
+    tagged: boolean;
+  } | null>(null);
 
   const resolutionOptions = video.resolutionOptions || [];
   const [selectedResId, setSelectedResId] = useState<string>(() =>
@@ -116,6 +128,7 @@ export function VideoResultCard({
     setCoverFailed(false);
     setVideoCodecIssue(false);
     setFrameError(null);
+    setAudioStatus(null);
     setCapturedFrame((prev) => {
       if (prev?.url) URL.revokeObjectURL(prev.url);
       return null;
@@ -295,7 +308,10 @@ export function VideoResultCard({
   };
 
   const handleExportMetadataJson = () => {
-    const json = buildVideoMetadataJson(video);
+    const json = buildVideoMetadataJson(
+      video,
+      audioStatus ? { format: audioStatus.format, tagged: audioStatus.tagged } : undefined
+    );
     const filename = buildFilenameFromTemplate(video, {
       template: filenameTemplate,
       suffix: 'metadata',
@@ -865,7 +881,14 @@ export function VideoResultCard({
                     type="button"
                     disabled={Boolean(activeDownloadLabel)}
                     onClick={() =>
-                      onTriggerDownload(video.downloadUrls.music!, 'Nhạc MP3', {
+                      onTriggerDownload(video.downloadUrls.music!, 'Nhạc nền', {
+                        isAudio: true,
+                        audioMeta: {
+                          title: video.musicTitle,
+                          artist: `${video.author.nickname} (@${video.author.uniqueId})`,
+                          comment: video.sourceUrl,
+                        },
+                        onAudioResolved: (info) => setAudioStatus(info),
                         filename:
                           filenameTemplate === 'default'
                             ? extractFilenameFromDownloadUrl(video.downloadUrls.music!) ||
@@ -879,15 +902,15 @@ export function VideoResultCard({
                     }
                     className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:border-white/20 hover:text-white disabled:opacity-60 disabled:cursor-wait transition-all whitespace-nowrap cursor-pointer shadow-md"
                   >
-                    {activeDownloadLabel === 'Nhạc MP3' ? (
+                    {activeDownloadLabel === 'Nhạc nền' ? (
                       <Loader2 className="h-4 w-4 text-rose-400 shrink-0 animate-spin" aria-hidden="true" />
                     ) : (
                       <Music className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
                     )}
                     <span>
-                      {activeDownloadLabel === 'Nhạc MP3'
-                        ? 'Đang tải MP3...'
-                        : 'Tải Nhạc Nền (MP3)'}
+                      {activeDownloadLabel === 'Nhạc nền'
+                        ? 'Đang tải nhạc...'
+                        : 'Tải Nhạc Nền'}
                     </span>
                   </button>
                 ) : null}
@@ -948,6 +971,22 @@ export function VideoResultCard({
                 <p className="text-[11px] text-slate-500">
                   Lưu ý: Các URL tải video/nhạc/ảnh trong file metadata có thể hết hạn sau một thời gian.
                 </p>
+                {audioStatus ? (
+                  <p
+                    role="status"
+                    className={`rounded-xl border px-3 py-2 text-[11px] leading-snug ${
+                      audioStatus.format === 'mp3' && audioStatus.tagged
+                        ? 'border-emerald-500/25 bg-emerald-950/30 text-emerald-200'
+                        : 'border-amber-500/25 bg-amber-950/30 text-amber-200'
+                    }`}
+                  >
+                    {audioStatus.format === 'mp3' && audioStatus.tagged
+                      ? MSG_AUDIO_TAGGED
+                      : audioStatus.format === 'm4a'
+                        ? MSG_AUDIO_M4A
+                        : MSG_AUDIO_UNKNOWN}
+                  </p>
+                ) : null}
               </div>
 
               {downloadError ? (
