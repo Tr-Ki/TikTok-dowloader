@@ -1,4 +1,6 @@
 import {
+  Bookmark,
+  BookmarkCheck,
   Camera,
   Check,
   ChevronLeft,
@@ -26,6 +28,7 @@ import type {
 import {
   buildVideoMetadataCsv,
   buildVideoMetadataJson,
+  COLLECTION_FOLDERS,
   MSG_AUDIO_M4A,
   MSG_AUDIO_TAGGED,
   MSG_AUDIO_UNKNOWN,
@@ -35,11 +38,15 @@ import {
   type EmbedMp3TagsInput,
 } from '../utils/creatorKit';
 import {
+  buildVideoStatsDisplay,
+  DEFAULT_COLLECTION_FOLDER,
+  type CollectionItem,
+} from '../utils/collections';
+import {
   buildDownloadFilename,
   buildFilenameFromTemplate,
   extractFilenameFromDownloadUrl,
   FILENAME_TEMPLATES,
-  formatCompactNumber,
   formatDuration,
   formatFileSize,
 } from '../utils/tiktokUrl';
@@ -68,6 +75,12 @@ interface VideoResultCardProps {
   downloadProgress?: number | null;
   downloadError?: string | null;
   readyDownload?: ReadyDownloadInfo | null;
+  collectionFolders?: string[];
+  savedCollectionItem?: CollectionItem | null;
+  onSaveToCollection?: (
+    video: ResolvedVideo,
+    folder: string
+  ) => { ok: boolean; error?: string; updatedExisting?: boolean };
 }
 
 function getDefaultResolutionId(options: VideoResolutionOption[]): string {
@@ -88,6 +101,9 @@ export function VideoResultCard({
   downloadProgress = null,
   downloadError = null,
   readyDownload = null,
+  collectionFolders,
+  savedCollectionItem = null,
+  onSaveToCollection,
 }: VideoResultCardProps) {
   const [previewMode, setPreviewMode] = useState<'clean' | 'watermark'>('clean');
   const [slideIndex, setSlideIndex] = useState(0);
@@ -116,6 +132,19 @@ export function VideoResultCard({
     format: AudioFormat;
     tagged: boolean;
   } | null>(null);
+  const availableFolders =
+    collectionFolders && collectionFolders.length > 0
+      ? collectionFolders
+      : [...COLLECTION_FOLDERS];
+  const [selectedSaveFolder, setSelectedSaveFolder] = useState<string>(
+    () => savedCollectionItem?.folder || DEFAULT_COLLECTION_FOLDER
+  );
+  const [saveFeedback, setSaveFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const statsDisplay = buildVideoStatsDisplay(video.stats);
 
   const resolutionOptions = video.resolutionOptions || [];
   const [selectedResId, setSelectedResId] = useState<string>(() =>
@@ -129,6 +158,8 @@ export function VideoResultCard({
     setVideoCodecIssue(false);
     setFrameError(null);
     setAudioStatus(null);
+    setSaveFeedback(null);
+    setSelectedSaveFolder(savedCollectionItem?.folder || DEFAULT_COLLECTION_FOLDER);
     setCapturedFrame((prev) => {
       if (prev?.url) URL.revokeObjectURL(prev.url);
       return null;
@@ -575,13 +606,133 @@ export function VideoResultCard({
                   ? `Slideshow ${video.imageUrls.length} ảnh`
                   : `Thời lượng ${formatDuration(video.duration)}`}
               </span>
-              <span aria-hidden="true">·</span>
-              <span>{formatCompactNumber(video.stats.plays)} lượt xem</span>
-              <span aria-hidden="true">·</span>
-              <span>{formatCompactNumber(video.stats.likes)} tim</span>
-              <span aria-hidden="true">·</span>
-              <span>{formatCompactNumber(video.stats.comments)} bình luận</span>
             </div>
+
+            {/* Video stats summary (no charts; missing values show "Không rõ", real 0 shows "0") */}
+            <div
+              aria-label="Thống kê video"
+              className="mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-3"
+            >
+              <div className="rounded-xl border border-white/[0.08] bg-slate-950/60 px-3 py-2">
+                <p className="text-[11px] text-slate-400">Lượt xem</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums">
+                  {statsDisplay.plays}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-slate-950/60 px-3 py-2">
+                <p className="text-[11px] text-slate-400">Lượt thích</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums">
+                  {statsDisplay.likes}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-slate-950/60 px-3 py-2">
+                <p className="text-[11px] text-slate-400">Bình luận</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums">
+                  {statsDisplay.comments}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-slate-950/60 px-3 py-2">
+                <p className="text-[11px] text-slate-400">Chia sẻ</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums">
+                  {statsDisplay.shares}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-slate-950/60 px-3 py-2">
+                <p className="text-[11px] text-slate-400">Tỷ lệ tương tác</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-cyan-300 tabular-nums">
+                  {statsDisplay.engagementRate}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-slate-950/60 px-3 py-2">
+                <p className="text-[11px] text-slate-400">Mức tương tác</p>
+                <p className="mt-0.5 text-sm font-semibold text-emerald-300 truncate">
+                  {statsDisplay.tierLabel}
+                </p>
+              </div>
+            </div>
+
+            {onSaveToCollection ? (
+              <div className="mt-3.5 rounded-2xl border border-white/10 bg-slate-950/60 p-3 space-y-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <label htmlFor="save-collection-folder" className="sr-only">
+                    Chọn thư mục bộ sưu tập
+                  </label>
+                  <select
+                    id="save-collection-folder"
+                    value={
+                      availableFolders.includes(selectedSaveFolder)
+                        ? selectedSaveFolder
+                        : DEFAULT_COLLECTION_FOLDER
+                    }
+                    onChange={(e) => setSelectedSaveFolder(e.target.value)}
+                    disabled={Boolean(savedCollectionItem)}
+                    title={
+                      savedCollectionItem
+                        ? 'Video đã có trong bộ sưu tập — đổi thư mục trong panel Bộ sưu tập'
+                        : 'Chọn thư mục để lưu'
+                    }
+                    className="h-9 flex-1 rounded-xl border border-white/10 bg-slate-900 px-3 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-rose-500 disabled:opacity-70"
+                  >
+                    {availableFolders.map((folder) => (
+                      <option key={folder} value={folder}>
+                        {folder}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetFolder = availableFolders.includes(selectedSaveFolder)
+                        ? selectedSaveFolder
+                        : DEFAULT_COLLECTION_FOLDER;
+                      const res = onSaveToCollection(video, targetFolder);
+                      if (res.ok) {
+                        setSaveFeedback({
+                          type: 'success',
+                          text: res.updatedExisting
+                            ? `Đã cập nhật metadata (giữ nguyên thư mục "${savedCollectionItem?.folder || targetFolder}").`
+                            : `Đã lưu vào thư mục "${targetFolder}".`,
+                        });
+                      } else {
+                        setSaveFeedback({
+                          type: 'error',
+                          text: res.error || 'Không thể lưu vào bộ sưu tập.',
+                        });
+                      }
+                    }}
+                    className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                      savedCollectionItem
+                        ? 'border border-emerald-500/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                        : 'border border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
+                    }`}
+                  >
+                    {savedCollectionItem ? (
+                      <>
+                        <BookmarkCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Đã lưu · Cập nhật</span>
+                      </>
+                    ) : (
+                      <>
+                        <Bookmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Lưu vào bộ sưu tập</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                {saveFeedback ? (
+                  <p
+                    role="status"
+                    className={`text-[11px] leading-snug ${
+                      saveFeedback.type === 'error'
+                        ? 'text-rose-300'
+                        : 'text-emerald-300'
+                    }`}
+                  >
+                    {saveFeedback.text}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="mt-4 flex items-center gap-2 border-y border-white/5 py-3 text-sm text-slate-300">
               <Music className="h-4 w-4 text-rose-400 shrink-0" aria-hidden="true" />

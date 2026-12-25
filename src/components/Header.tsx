@@ -5,6 +5,7 @@ import { LiveVisitorCount } from './LiveVisitorCount';
 
 interface HeaderProps {
   historyCount: number;
+  collectionCount?: number;
   liveActivity?: PresenceActivity;
   onSelectMode: (mode: DownloadMode) => void;
   onQuickPasteFocus: () => void;
@@ -12,6 +13,7 @@ interface HeaderProps {
 
 export function Header({
   historyCount,
+  collectionCount = 0,
   liveActivity = 'browsing',
   onSelectMode,
   onQuickPasteFocus,
@@ -70,6 +72,12 @@ export function Header({
             className="rounded-full px-3.5 py-1.5 hover:bg-white/[0.06] hover:text-[#f5f7fa] transition-colors whitespace-nowrap"
           >
             Tính năng
+          </a>
+          <a
+            href="#collections"
+            className="rounded-full px-3.5 py-1.5 hover:bg-white/[0.06] hover:text-[#f5f7fa] transition-colors whitespace-nowrap tabular-nums"
+          >
+            {collectionCount > 0 ? `Bộ sưu tập (${collectionCount})` : 'Bộ sưu tập'}
           </a>
           <a
             href="#history"

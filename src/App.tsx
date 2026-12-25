@@ -1,6 +1,7 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { BatchQueuePanel } from './components/BatchQueuePanel';
+import { CollectionsPanel } from './components/CollectionsPanel';
 import { FeaturesShowcase } from './components/FeaturesShowcase';
 import { GuideAndFaq } from './components/GuideAndFaq';
 import { Header } from './components/Header';
@@ -17,6 +18,21 @@ import type {
   ResolvedVideo,
   StudioProcessOptions,
 } from './types/tiktok';
+import {
+  addCollectionFolder,
+  addCollectionItemTag,
+  deleteCollectionFolder,
+  loadCollections,
+  moveCollectionItemFolder,
+  removeCollectionItem,
+  removeCollectionItemTag,
+  resetCollections,
+  saveCollections,
+  saveVideoToCollection,
+  type CollectionItem,
+  type CollectionsMutationResult,
+  type CollectionsState,
+} from './utils/collections';
 import {
   embedMp3Tags,
   extractShareTargetUrl,
@@ -62,6 +78,19 @@ export default function App() {
   const [resolvedVideo, setResolvedVideo] = useState<ResolvedVideo | null>(null);
   const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadSavedHistory());
+  const [initialCollections] = useState(() => loadCollections());
+  const [collections, setCollections] = useState<CollectionsState>(
+    initialCollections.state
+  );
+  const [collectionsCorrupted, setCollectionsCorrupted] = useState<boolean>(
+    initialCollections.corrupted
+  );
+  const [collectionsSkippedCount, setCollectionsSkippedCount] = useState<number>(
+    initialCollections.skippedCount
+  );
+  const [collectionsWarning, setCollectionsWarning] = useState<string | null>(
+    initialCollections.error || null
+  );
   const [activeDownloadLabel, setActiveDownloadLabel] = useState<string | null>(null);
   const [downloadElapsedSec, setDownloadElapsedSec] = useState<number>(0);
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
@@ -136,6 +165,67 @@ export default function App() {
         item.videoId === videoId ? { ...item, folder } : item
       )
     );
+  };
+
+  const commitCollectionsMutation = (
+    res: CollectionsMutationResult
+  ): CollectionsMutationResult => {
+    if (!res.ok) {
+      if (res.error) showNotice(res.error);
+      return res;
+    }
+    setCollections(res.state);
+    setCollectionsCorrupted(false);
+    setCollectionsSkippedCount(0);
+    const saved = saveCollections(res.state);
+    if (!saved.ok && saved.error) {
+      setCollectionsWarning(saved.error);
+      showNotice(saved.error);
+    } else {
+      setCollectionsWarning(null);
+    }
+    return res;
+  };
+
+  const handleSaveToCollection = (video: ResolvedVideo, folder: string) =>
+    commitCollectionsMutation(saveVideoToCollection(collections, video, folder));
+
+  const handleRemoveCollectionItem = (itemId: string) => {
+    commitCollectionsMutation(removeCollectionItem(collections, itemId));
+  };
+
+  const handleMoveCollectionItemFolder = (itemId: string, folder: string) =>
+    commitCollectionsMutation(moveCollectionItemFolder(collections, itemId, folder));
+
+  const handleAddCollectionTag = (itemId: string, rawTag: string) =>
+    commitCollectionsMutation(addCollectionItemTag(collections, itemId, rawTag));
+
+  const handleRemoveCollectionTag = (itemId: string, tag: string) => {
+    commitCollectionsMutation(removeCollectionItemTag(collections, itemId, tag));
+  };
+
+  const handleAddCollectionFolder = (rawName: string) =>
+    commitCollectionsMutation(addCollectionFolder(collections, rawName));
+
+  const handleDeleteCollectionFolder = (folderName: string) => {
+    const res = commitCollectionsMutation(
+      deleteCollectionFolder(collections, folderName)
+    );
+    if (res.ok) {
+      showNotice(
+        `Đã xóa thư mục "${folderName}". Các mục bên trong đã chuyển về "Chưa phân loại".`
+      );
+    }
+    return res;
+  };
+
+  const handleResetCollections = () => {
+    const res = resetCollections();
+    setCollections(res.state);
+    setCollectionsCorrupted(false);
+    setCollectionsSkippedCount(0);
+    setCollectionsWarning(res.ok ? null : res.error || null);
+    showNotice('Đã đặt lại bộ sưu tập về trạng thái mặc định.');
   };
 
   const resolveSingleLink = async (rawInput: string): Promise<ResolvedVideo> => {
@@ -792,6 +882,7 @@ export default function App() {
 
       <Header
         historyCount={history.length}
+        collectionCount={collections.items.length}
         liveActivity={
           isLoading || activeDownloadLabel
             ? 'processing'
@@ -883,6 +974,11 @@ export default function App() {
             downloadProgress={downloadProgress}
             downloadError={downloadError}
             readyDownload={readyDownload}
+            collectionFolders={collections.folders}
+            savedCollectionItem={
+              collections.items.find((item) => item.id === resolvedVideo.id) || null
+            }
+            onSaveToCollection={handleSaveToCollection}
           />
         ) : null}
 
@@ -919,6 +1015,26 @@ export default function App() {
           }}
         />
 
+        <CollectionsPanel
+          state={collections}
+          storageWarning={collectionsWarning}
+          corrupted={collectionsCorrupted}
+          skippedCount={collectionsSkippedCount}
+          onReloadItem={(item: CollectionItem) => {
+            setMode('single');
+            setSingleUrl(item.sourceUrl);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            void handleSubmitSingle(item.sourceUrl);
+          }}
+          onRemoveItem={handleRemoveCollectionItem}
+          onMoveItemFolder={handleMoveCollectionItemFolder}
+          onAddTag={handleAddCollectionTag}
+          onRemoveTag={handleRemoveCollectionTag}
+          onAddFolder={handleAddCollectionFolder}
+          onDeleteFolder={handleDeleteCollectionFolder}
+          onResetAll={handleResetCollections}
+        />
+
         <HistoryPanel
           entries={history}
           onReloadEntry={(entry) => {
@@ -940,11 +1056,15 @@ export default function App() {
       <MobileBottomBar
         mode={mode}
         historyCount={history.length}
+        collectionCount={collections.items.length}
         onSelectMode={handleModeChange}
         onQuickPaste={() => {
           setMode('single');
           document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
           void handlePasteClipboard();
+        }}
+        onScrollToCollections={() => {
+          document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' });
         }}
         onScrollToHistory={() => {
           document.getElementById('history')?.scrollIntoView({ behavior: 'smooth' });

@@ -1,19 +1,23 @@
 import React from 'react';
-import { ClipboardPaste, History, Layers, Link2 } from 'lucide-react';
+import { Bookmark, ClipboardPaste, History, Layers, Link2 } from 'lucide-react';
 
 interface MobileBottomBarProps {
   mode: 'single' | 'batch';
   historyCount: number;
+  collectionCount?: number;
   onSelectMode: (mode: 'single' | 'batch') => void;
   onQuickPaste: () => void;
+  onScrollToCollections?: () => void;
   onScrollToHistory: () => void;
 }
 
 export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
   mode,
   historyCount,
+  collectionCount = 0,
   onSelectMode,
   onQuickPaste,
+  onScrollToCollections,
   onScrollToHistory,
 }) => {
   return (
@@ -22,7 +26,7 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#06070a]/92 px-2 py-1.5 backdrop-blur-2xl md:hidden"
       style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+      <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
         <button
           type="button"
           onClick={() => {
@@ -66,11 +70,30 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
 
         <button
           type="button"
+          onClick={
+            onScrollToCollections ||
+            (() =>
+              document
+                .getElementById('collections')
+                ?.scrollIntoView({ behavior: 'smooth' }))
+          }
+          className="relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium text-[#8a92a1] transition active:bg-white/5 cursor-pointer"
+        >
+          <Bookmark className="h-4 w-4" />
+          <span className="truncate">
+            Lưu{collectionCount > 0 ? ` (${collectionCount})` : ''}
+          </span>
+        </button>
+
+        <button
+          type="button"
           onClick={onScrollToHistory}
           className="relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium text-[#8a92a1] transition active:bg-white/5 cursor-pointer"
         >
           <History className="h-4 w-4" />
-          <span>Lịch sử{historyCount > 0 ? ` (${historyCount})` : ''}</span>
+          <span className="truncate">
+            Lịch sử{historyCount > 0 ? ` (${historyCount})` : ''}
+          </span>
         </button>
       </div>
     </nav>
