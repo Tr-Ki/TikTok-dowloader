@@ -1,5 +1,28 @@
 import type { BatchItem, HistoryEntry, ResolvedVideo, TikTokStats } from '../types/tiktok';
+import {
+  detectAudioFormat,
+  embedMp3Tags,
+  isMp3Blob,
+  MSG_AUDIO_M4A,
+  MSG_AUDIO_TAGGED,
+  MSG_AUDIO_UNKNOWN,
+  replaceFilenameExtension,
+  type AudioFormat,
+  type EmbedMp3TagsInput,
+  type EmbedMp3TagsResult,
+} from './audioMetadata';
 import { safeDate, validateTikTokUrl } from './tiktokUrl';
+
+export {
+  detectAudioFormat,
+  embedMp3Tags,
+  isMp3Blob,
+  MSG_AUDIO_M4A,
+  MSG_AUDIO_TAGGED,
+  MSG_AUDIO_UNKNOWN,
+  replaceFilenameExtension,
+};
+export type { AudioFormat, EmbedMp3TagsInput, EmbedMp3TagsResult };
 
 export const COLLECTION_FOLDERS = [
   'Chưa phân loại',
@@ -115,7 +138,15 @@ export function sanitizeCsvCell(value: unknown): string {
 export const METADATA_URL_EXPIRY_NOTE =
   'Lưu ý: Các URL tải video/nhạc/ảnh từ TikTok có thể hết hạn sau một khoảng thời gian.';
 
-export function buildVideoMetadataJson(video: ResolvedVideo): string {
+export interface VideoMetadataAudioInfo {
+  format?: AudioFormat | null;
+  tagged?: boolean;
+}
+
+export function buildVideoMetadataJson(
+  video: ResolvedVideo,
+  audioInfo?: VideoMetadataAudioInfo
+): string {
   const stats: TikTokStats = video.stats || {
     plays: 0,
     likes: 0,
@@ -124,10 +155,7 @@ export function buildVideoMetadataJson(video: ResolvedVideo): string {
   };
   const metrics = calculateEngagementMetrics(stats);
   const hashtags = extractHashtags(video.title || '');
-  const createdDate =
-    typeof video.createdAt === 'number' && video.createdAt > 0
-      ? safeDate(video.createdAt)
-      : safeDate(video.createdAt);
+  const createdDate = safeDate(video.createdAt);
 
   const payload = {
     id: video.id,
@@ -144,6 +172,12 @@ export function buildVideoMetadataJson(video: ResolvedVideo): string {
     music: {
       title: video.musicTitle,
       author: video.musicAuthor,
+    },
+    audio: {
+      format: audioInfo?.format ?? null,
+      tagged: Boolean(audioInfo?.tagged),
+      musicTitle: video.musicTitle || '',
+      musicAuthor: video.musicAuthor || '',
     },
     duration: video.duration,
     isSlideshow: video.isSlideshow,
