@@ -449,6 +449,9 @@ test('CSV export handles commas, quotes, newlines, Vietnamese, and preserves hea
   assert.equal(countCsvColumns(rows[0]), countCsvColumns(rows[1]));
   assert.equal(csv.includes('Bánh mì ""giòn rụm"", thơm ngon\nDòng thứ 2'), true);
   assert.equal(csv.includes('"@minh.dev"'), true);
+  // Numeric columns (STT, plays, likes, engagementRate, duration) must be unquoted
+  assert.equal(rows[1].startsWith('1,"Ý tưởng quay",'), true);
+  assert.equal(csv.includes(',120000,12000,10.83,"Video",42,'), true);
 });
 
 test('saved collection item strictly whitelists fields and never persists expiring media URLs', () => {

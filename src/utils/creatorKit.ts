@@ -122,13 +122,20 @@ export function extractMentions(text: string): string[] {
   return result;
 }
 
-// Chống spreadsheet formula injection cho ô bắt đầu bằng =, +, -, @, \t, \r
+// Chống spreadsheet formula injection cho ô chuỗi bắt đầu bằng =, +, -, @, \t, \r
 // Ngoại trừ handle dạng @username (chỉ gồm chữ cái, số, dấu chấm, gạch dưới) để Excel không hiện thừa dấu '
+// Số hữu hạn không bọc ngoặc kép để Excel/Google Sheets nhận diện là số; ô trống thay cho NaN/Infinity/null/undefined để tránh hiển thị sai.
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 const SAFE_HANDLE_RE = /^@[a-zA-Z0-9._]+$/;
 
 export function sanitizeCsvCell(value: unknown): string {
-  const raw = value === null || value === undefined ? '' : String(value);
+  if (value === null || value === undefined) {
+    return '';
+  }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? String(value) : '';
+  }
+  const raw = String(value);
   const shouldNeutralize = FORMULA_PREFIX_RE.test(raw) && !SAFE_HANDLE_RE.test(raw);
   const neutralized = shouldNeutralize ? `'${raw}` : raw;
   const escaped = neutralized.replace(/"/g, '""');

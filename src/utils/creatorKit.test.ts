@@ -51,14 +51,28 @@ test('extractHashtags and extractMentions deduplicate case-insensitively with Un
   assert.deepEqual(extractMentions(caption), ['@creator_vn']);
 });
 
-test('sanitizeCsvCell prevents spreadsheet formula injection, allows @username handles, and escapes quotes', () => {
+test('sanitizeCsvCell prevents spreadsheet formula injection, allows @username handles, escapes quotes, and leaves finite numbers unquoted', () => {
   assert.equal(sanitizeCsvCell('=HYPERLINK("http://evil")'), `"'=HYPERLINK(""http://evil"")"`);
   assert.equal(sanitizeCsvCell('=1+1'), `"'=1+1"`);
   assert.equal(sanitizeCsvCell('+1+1'), `"'` + `+1+1"`);
+  assert.equal(sanitizeCsvCell('-5'), `"'-5"`);
   assert.equal(sanitizeCsvCell('@SUM(A1)'), `"'@SUM(A1)"`);
   assert.equal(sanitizeCsvCell('@username'), `"@username"`);
   assert.equal(sanitizeCsvCell('@creator_vn.99'), `"@creator_vn.99"`);
   assert.equal(sanitizeCsvCell('Normal "quoted" text'), `"Normal ""quoted"" text"`);
+
+  // Finite numbers (including 0, decimals, and negative numbers) are unquoted without formula prefix
+  assert.equal(sanitizeCsvCell(607671), '607671');
+  assert.equal(sanitizeCsvCell(16.71), '16.71');
+  assert.equal(sanitizeCsvCell(0), '0');
+  assert.equal(sanitizeCsvCell(-5), '-5');
+
+  // Non-finite numbers and null/undefined become empty unquoted cells
+  assert.equal(sanitizeCsvCell(Number.NaN), '');
+  assert.equal(sanitizeCsvCell(Number.POSITIVE_INFINITY), '');
+  assert.equal(sanitizeCsvCell(Number.NEGATIVE_INFINITY), '');
+  assert.equal(sanitizeCsvCell(null), '');
+  assert.equal(sanitizeCsvCell(undefined), '');
 });
 
 test('buildBatchCsv and buildHistoryCsv include UTF-8 BOM and expected columns', () => {
@@ -94,7 +108,7 @@ test('buildBatchCsv and buildHistoryCsv include UTF-8 BOM and expected columns',
   assert.ok(csv.startsWith('\uFEFF'));
   assert.ok(csv.includes('"' + "'=Test video #fyp" + '"'));
   assert.ok(csv.includes('"#fyp"'));
-  assert.ok(csv.includes('"12"'));
+  assert.ok(csv.includes(',1000,100,10,10,12,15,'));
 
   const history: HistoryEntry[] = [
     {
@@ -116,7 +130,7 @@ test('buildBatchCsv and buildHistoryCsv include UTF-8 BOM and expected columns',
   const historyCsv = buildHistoryCsv(history);
   assert.ok(historyCsv.startsWith('\uFEFF'));
   assert.ok(historyCsv.includes('"Ý tưởng quay"'));
-  assert.ok(historyCsv.includes('"10"'));
+  assert.ok(historyCsv.includes(',2000,200,10,"Video",20,'));
 });
 
 test('extractShareTargetUrl extracts TikTok URL from Web Share Target query params', () => {
@@ -204,6 +218,8 @@ test('buildVideoMetadataCsv and buildVideoMetadataJson handle special chars, col
 
   const csv = buildVideoMetadataCsv(video);
   assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes(',50000,5000,500,500,12,'));
+  assert.ok(csv.includes(',32,"",'));
   const rows = parseCsvRows(csv);
   assert.equal(rows.length, 2);
   assert.equal(rows[0].length, rows[1].length);
