@@ -1,12 +1,12 @@
 # TikClean — TikTok Downloader & Watermark Remover Microservice
 
 <p align="center">
-  <strong>Công cụ trích xuất video & slideshow TikTok không logo chất lượng cao — Tương thích chuẩn hệ sinh thái VietOps SuperTools.</strong>
+  <strong>High-quality watermark-free TikTok video & slideshow extractor — compatible with the VietOps SuperTools ecosystem.</strong>
 </p>
 
 <p align="center">
   <a href="https://tik-tok-dowloader.vercel.app/" target="_blank">
-    <img src="https://img.shields.io/badge/🚀_Trải_nghiệm_ngay-Live_App-rose?style=for-the-badge" alt="Trải nghiệm ứng dụng">
+    <img src="https://img.shields.io/badge/🚀_Try_It_Now-Live_App-rose?style=for-the-badge" alt="Try Live App">
   </a>
 </p>
 
@@ -21,132 +21,130 @@
 
 ---
 
-## 🔗 Trải Nghiệm Trực Tuyến
+## 🔗 Live Demo
 
-- 🌐 **[Truy cập ứng dụng TikClean (Live Demo)](https://tik-tok-dowloader.vercel.app/)**
-
----
-
-## 🌟 Tổng Quan Tính Năng
-
-**TikClean** là microservice công cụ tích hợp trong hệ sinh thái **VietOps SuperTools**, đồng thời hoạt động độc lập như một ứng dụng web trích xuất video TikTok chuyên nghiệp.
-
-1. **Xóa Watermark Tức Thì**: Trích xuất video không dính logo (no-watermark) ở định dạng MP4 gốc hoặc chuyển đổi sang chuẩn **H.264** giúp mở mượt mà trên mọi thiết bị Windows (khắc phục hoàn toàn lỗi thiếu codec HEVC `0xc00d5212`).
-2. **Tải Video Tối Đa Full HD 1080p**:
-   - Tải video TikTok ở độ phân giải gốc, tối đa **1080p**; có tùy chọn H.264 để tương thích rộng trên Windows.
-   - Hỗ trợ video độ phân giải thấp và tải slideshow ảnh, nhạc MP3 như thông tin bên dưới.
-3. **Trích Xuất Slideshow & Ảnh Gốc**: Hỗ trợ tải bài đăng dạng trượt ảnh (TikTok Slideshow) với bộ chọn từng ảnh hoặc xem trước trực quan.
-4. **Tải Nhạc Nền & Ảnh Bìa**: Tách file âm thanh nền MP3 và tải ảnh bìa chất lượng cao (`.jpg`/`.webp`).
-5. **Xử Lý Hàng Loạt (Batch Queue)**: Dán danh sách tối đa 5 liên kết TikTok cùng lúc để trích xuất song song.
-6. **Lịch Sử Lưu Cục Bộ**: Tự động lưu lịch sử trích xuất gần đây vào `localStorage` để xem lại hoặc tải nhanh bất cứ lúc nào.
+- 🌐 **[Open TikClean (Live Demo)](https://tik-tok-dowloader.vercel.app/)**
 
 ---
 
-## 🔌 Chuẩn Tích Hợp VietOps SuperTools
+## 🌟 Feature Overview
 
-TikClean tuân thủ tuyệt đối các tiêu chuẩn kỹ thuật của **VietOps SuperTools**:
+**TikClean** is a tool microservice built for the **VietOps SuperTools** ecosystem that also works standalone as a clean web app for extracting TikTok media.
+
+1. **Instant Watermark Removal**: Extract no-watermark videos in original MP4 or optionally transcode to **H.264** for smooth playback on Windows devices (avoiding missing HEVC codec error `0xc00d5212`).
+2. **Up to Full HD 1080p**:
+   - Download TikTok videos at their original resolution up to **1080p**, with optional H.264 conversion for broader device compatibility.
+   - Also supports lower-resolution streams, photo slideshows, and MP3 audio extraction.
+3. **Slideshow & Original Image Extraction**: Download TikTok photo slideshows with previews and per-image selection.
+4. **Audio & Cover Art**: Extract background MP3 audio and high-quality cover images (`.jpg`/`.webp`).
+5. **Batch Queue**: Paste up to 5 TikTok links at once to resolve them in parallel.
+6. **Local History**: Automatically saves recent extractions to `localStorage` for quick review and re-download.
+
+---
+
+## 🔌 VietOps SuperTools Integration
+
+TikClean implements the **VietOps SuperTools** integration standards:
 
 - **Custom Headers**:
   - `Server: VIETOPS Server`
   - `X-Powered-By: ASP.NET`
-  - `Content-Language: vi` (hoặc `en`)
-- **Health Check (`GET /health`)**: Kiểm tra trạng thái alive/healthy kèm chữ ký HMAC-SHA256 bảo mật từ cổng API VietOps.
-- **FORM_API Execution (`POST /v1/execute`)**: Thực thi các hành động (`resolve`, `batch_resolve`, `validate`) được ký số bảo mật bằng `VIETOPS_SHARED_SECRET` (`vhmac_...`).
-- **Embed Proxy & SSO (`/api/vietops/session`)**: Hỗ trợ xác thực phiên qua Cookie HttpOnly và chữ ký chống giả mạo (`X-VietOps-Proxy-Signature`).
+  - `Content-Language: vi` (or `en`)
+- **Health Check (`GET /health`)**: Liveness/health status with HMAC-SHA256 verification from the VietOps API gateway.
+- **FORM_API Execution (`POST /v1/execute`)**: Signed action execution (`resolve`, `batch_resolve`, `validate`) using `VIETOPS_SHARED_SECRET` (`vhmac_...`).
+- **Embed Proxy & SSO (`/api/vietops/session`)**: Session verification via `HttpOnly` cookie and anti-tamper signature (`X-VietOps-Proxy-Signature`).
 
 ---
 
-## 🛠️ Công Nghệ Sử Dụng
+## 🛠️ Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide React icons.
-- **Backend**: Node.js, Express, FFmpeg (thư viện xử lý đa phương tiện hệ thống), Web Streams API.
-- **Bảo mật**: Kiểm tra tên miền TikTok CDN nghiêm ngặt, chặn SSRF qua kiểm tra phân giải IP riêng tư/loopback, truyền tham số an toàn qua base64url.
-- **Kiểm thử**: Node.js test runner tích hợp (`node:test`, `node:assert`) với hơn 20 bộ unit test và integration test.
+- **Backend**: Node.js, Express, FFmpeg (system media processor), Web Streams API.
+- **Security**: Strict TikTok CDN hostname validation, SSRF protection by blocking private/loopback IP resolution, and safe base64url parameter encoding.
+- **Testing**: Built-in Node.js test runner (`node:test`, `node:assert`) with 20+ unit and integration tests.
 
 ---
 
-## 🚀 Hướng Dẫn Cài Đặt & Chạy Phát Triển
+## 🚀 Installation & Development
 
-### 1. Cài đặt thư viện
+### 1. Install dependencies
 ```bash
 npm install
 ```
 
-### 2. Chạy môi trường phát triển (Dev Server trên cổng 3000)
+### 2. Run the development server (port 3000)
 ```bash
 npm run dev
 ```
-Truy cập ứng dụng tại: `http://localhost:3000/ui` (hoặc `http://localhost:3000/`).
+Open `http://localhost:3000/ui` (or `http://localhost:3000/`).
 
-### 3. Chạy bộ kiểm thử (Unit & Integration Tests)
+### 3. Run unit & integration tests
 ```bash
 npm run test
 ```
 
-### 4. Xây dựng bản production
+### 4. Build for production
 ```bash
 npm run build
 ```
 
-### 5. Khởi chạy production server
+### 5. Start the production server
 ```bash
 npm run start
 ```
 
-### Chạy ứng dụng công khai
+### Public Deployment
 
-Ứng dụng hỗ trợ tải video tối đa **Full HD 1080p**. Không có tùy chọn nâng cấp độ phân giải lên 2K/4K. Nếu cần chuyển video HEVC sang H.264 để tương thích thiết bị, có thể chạy backend với FFmpeg:
+TikClean downloads videos up to **Full HD 1080p** (there is no 2K/4K upscaling). If you need optional HEVC → H.264 transcoding, deploy a backend with FFmpeg:
 
-1. Deploy [Dockerfile](./Dockerfile) lên một dịch vụ Docker/Node có cài FFmpeg.
-2. Cấu hình `CORS_ORIGINS` ở backend thành `https://tik-tok-dowloader.vercel.app`.
-3. Trong **Vercel → Settings → Environment Variables**, đặt `VITE_API_BASE_URL` thành URL backend (không có dấu `/` cuối), rồi redeploy frontend.
-4. Chạy backend trên một instance duy nhất, không scale về 0. Hàng đợi chuyển mã và tệp tạm hiện được lưu trong bộ nhớ/đĩa của instance đó.
+1. Deploy [Dockerfile](./Dockerfile) to a Docker/Node host with system FFmpeg installed.
+2. Set `CORS_ORIGINS` on the backend to `https://tik-tok-dowloader.vercel.app`.
+3. In **Vercel → Settings → Environment Variables**, set `VITE_API_BASE_URL` to the backend URL (no trailing `/`), then redeploy the frontend.
+4. Run the backend on a single instance without scale-to-zero, as the transcode queue and temp files are stored in that instance's memory/disk.
 
-Sau khi cấu hình, giao diện Vercel sẽ gọi API backend riêng để xử lý H.264; độ phân giải đầu ra vẫn tối đa 1080p.
+### Online Session Counter
 
-### Bộ đếm phiên đang online
+The public online counter uses Supabase Realtime Presence to count connected browser sessions (not unique individuals; counts may fluctuate or be spoofed). TikClean sends only a random temporary session ID and does not store IPs or identities. Supabase may still receive standard connection metadata per its privacy policy.
 
-Bộ đếm công khai dùng Supabase Realtime Presence và đếm các phiên trình duyệt đang kết nối, không xác định người duy nhất; số liệu có thể dao động hoặc bị giả mạo. TikClean chỉ gửi một mã phiên ngẫu nhiên tạm thời, không lưu IP hoặc danh tính. Supabase vẫn có thể nhận metadata kết nối cần thiết để cung cấp dịch vụ theo chính sách riêng tư của họ.
-
-1. Tạo project Supabase và lấy **Project URL** cùng **anon/publishable key** trong phần API keys.
-2. Trong **Vercel → Settings → Environment Variables**, thêm `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`.
-3. Đảm bảo Realtime được bật trong project Supabase, rồi redeploy ứng dụng. Không dùng `service_role` key ở frontend.
+1. Create a Supabase project and copy the **Project URL** and **anon/publishable key**.
+2. In **Vercel → Settings → Environment Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. Enable Realtime in the Supabase project and redeploy. Never expose a `service_role` key in the frontend.
 
 ---
 
-## 🌐 Giới Hạn Độ Phân Giải
+## 🌐 Resolution Limit
 
-TikClean tải video ở độ phân giải gốc do TikTok cung cấp, tối đa **Full HD 1080p**. Ứng dụng không cung cấp nâng nét hoặc tải đầu ra 2K/4K. FFmpeg chỉ được dùng tùy chọn để chuyển mã H.264, giữ giới hạn đầu ra 1080p.
+TikClean fetches the original resolution provided by TikTok, capped at **Full HD 1080p**. It does not upscale or output 2K/4K video. FFmpeg is used only for optional H.264 transcoding while keeping the 1080p cap.
 
 ---
 
-## 📦 Cấu Trúc Thư Mục
+## 📦 Project Structure
 
 ```text
 ├── api/
-│   └── index.ts               # Điểm vào serverless cho Vercel
+│   └── index.ts               # Vercel serverless entry point
 ├── server/
-│   ├── app.ts                 # Cấu hình Express app & các API routes
-│   ├── tiktokService.ts       # Logic gọi Upstream TikTok, FFmpeg & Transcode jobs
-│   ├── vietops.ts             # Các hàm xác thực HMAC, Health & Proxy chuẩn VietOps
-│   └── vietops.test.ts        # Bộ unit & integration tests
+│   ├── app.ts                 # Express app configuration & API routes
+│   ├── tiktokService.ts       # Upstream TikTok resolver, FFmpeg & transcode jobs
+│   ├── vietops.ts             # VietOps HMAC auth, health & proxy helpers
+│   └── vietops.test.ts        # Unit & integration tests
 ├── src/
-│   ├── components/            # Các thành phần giao diện (VideoResultCard, BatchQueuePanel, ...)
-│   ├── types/                 # Định nghĩa kiểu TypeScript (tiktok.ts)
-│   ├── utils/                 # Tiện ích URL, validation, file naming & client API resolver
-│   ├── App.tsx                # Thành phần gốc điều phối trạng thái ứng dụng
-│   ├── main.tsx               # Điểm neo React DOM
-│   └── index.css              # Cấu hình Tailwind CSS v4 (@import "tailwindcss";)
+│   ├── components/            # UI components (VideoResultCard, BatchQueuePanel, ...)
+│   ├── types/                 # TypeScript definitions (tiktok.ts)
+│   ├── utils/                 # URL validation, file naming & API client resolver
+│   ├── App.tsx                # Root app state orchestration
+│   ├── main.tsx               # React DOM entry point
+│   └── index.css              # Tailwind CSS v4 (@import "tailwindcss";)
 ├── package.json
 ├── Dockerfile                 # Backend container with system FFmpeg
-├── vercel.json                # Cấu hình deploy Vercel & rewrites
-└── server.ts                  # Điểm khởi chạy Express + Vite middleware dev server
+├── vercel.json                # Vercel deploy config & rewrites
+└── server.ts                  # Express + Vite middleware dev server
 ```
 
 ---
 
-## 👤 Tác Giả & Bản Quyền
+## 👤 Author & License
 
-- **Tác giả & Nhà phát triển**: **Phan Trung Kiên**
-- **Email liên hệ**: [phantrungkien216@gmail.com](mailto:phantrungkien216@gmail.com)
-- **Bản quyền**: © 2026 **TikClean** & **Phan Trung Kiên**. Toàn bộ mã nguồn phát hành dưới giấy phép MIT. Chỉ sử dụng cho mục đích lưu trữ cá nhân và tôn trọng bản quyền của nhà sáng tạo nội dung trên TikTok.
+- **Author & Developer**: **Phan Trung Kiên**
+- **Email**: [phantrungkien216@gmail.com](mailto:phantrungkien216@gmail.com)
+- **License**: © 2026 **TikClean** & **Phan Trung Kiên**. Released under the MIT License. Intended for personal archiving only — please respect TikTok content creators' copyrights.
